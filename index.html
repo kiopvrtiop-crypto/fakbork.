@@ -3,186 +3,283 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d1a">
+<meta name="theme-color" content="#141517">
 <title>RT Superchat</title>
 <style>
-  :root{--muted:rgba(255,255,255,.64);--spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.9,.25,1)}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;margin:0;background:#0b0d1a;color:#fff;overflow:hidden;
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
-  button,input{font:inherit;color:inherit}
-
-  /* พื้นหลัง */
-  .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
-  .blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;will-change:transform}
-  .b1{left:-20vmax;top:-22vmax;background:radial-gradient(circle,rgba(124,92,255,.9),rgba(124,92,255,0) 62%);animation:d1 22s ease-in-out infinite alternate}
-  .b2{right:-26vmax;top:8vmax;background:radial-gradient(circle,rgba(255,92,170,.7),rgba(255,92,170,0) 62%);animation:d2 26s ease-in-out infinite alternate}
-  .b3{left:4vmax;bottom:-36vmax;background:radial-gradient(circle,rgba(60,170,255,.8),rgba(60,170,255,0) 62%);animation:d3 30s ease-in-out infinite alternate}
-  @keyframes d1{to{transform:translate3d(18vmax,12vmax,0)}}
-  @keyframes d2{to{transform:translate3d(-16vmax,10vmax,0)}}
-  @keyframes d3{to{transform:translate3d(14vmax,-14vmax,0)}}
-
-  /* กระจกเหลว (เบลอเฉพาะแผงใหญ่ไม่กี่ชิ้น เพื่อไม่ให้แลค) */
-  .glass{position:relative;
-    background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 50%,rgba(255,255,255,.14));
-    border:1px solid rgba(255,255,255,.34);
-    -webkit-backdrop-filter:blur(9px) saturate(170%) brightness(1.06);backdrop-filter:blur(9px) saturate(170%) brightness(1.06);
-    box-shadow:inset 2px 3px 7px rgba(255,255,255,.5),inset -3px -4px 9px rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.26)}
-  body.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.12))}
-  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    .glass{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.12))}
+  :root{
+    --bg:#141517; --p1:#1a1c1f; --p2:#202327; --p3:#282b30; --p4:#31353b;
+    --line:#2b2f35; --tx:#e4e6ea; --mut:#8b919b; --ac:#7aa89a; --ac2:#6a9688;
+    --dn:#c8696b; --r:10px;
+    --fast:.16s ease;
   }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);overflow:hidden;
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Thai",system-ui,sans-serif}
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--p4);border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
 
-  /* หน้าโหลด */
-  .boot{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;background:#0b0d1a;color:var(--muted);font-size:14px}
-  .spin{width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 1s linear infinite}
+  /* ---------- หน้าโหลด ---------- */
+  .boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:var(--bg);color:var(--mut);font-size:14px}
+  .spin{width:30px;height:30px;margin:0 auto 12px;border-radius:50%;border:3px solid var(--p4);border-top-color:var(--ac);animation:sp .9s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 
-  /* โครงหน้า */
-  .app{position:relative;z-index:1;height:100dvh;display:grid;grid-template-rows:auto 1fr;gap:10px;
-    padding:10px 10px max(10px,env(safe-area-inset-bottom))}
-  .top{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:22px}
-  .brand{display:flex;align-items:center;gap:10px;font-size:16px}
-  .brand i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;
-    background:linear-gradient(135deg,#9a86ff,#5fa8ff);box-shadow:inset 1px 2px 4px rgba(255,255,255,.6)}
-  .meBox{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
-  .meBox span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .main{min-height:0;display:grid;grid-template-columns:330px 1fr;gap:10px}
-  .side,.chat{min-height:0;border-radius:26px;display:flex;flex-direction:column;overflow:hidden}
-  @media (max-width:760px){
-    .main{grid-template-columns:1fr}
-    .app[data-view="list"] .chat{display:none}
-    .app[data-view="chat"] .side{display:none}
+  /* ---------- โครงหน้า ---------- */
+  .app{display:grid;grid-template-columns:68px 264px minmax(0,1fr) 240px;height:100dvh}
+  .app[data-mem="0"]{grid-template-columns:68px 264px minmax(0,1fr)}
+  .app[data-mem="0"] .mem{display:none}
+  .rail{background:var(--bg);overflow-y:auto;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid var(--line)}
+  .chs{background:var(--p1);display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line)}
+  .main{background:var(--p2);display:flex;flex-direction:column;min-height:0;min-width:0}
+  .mem{background:var(--p1);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+
+  @media (max-width:900px){
+    .app,.app[data-mem="0"]{grid-template-columns:68px minmax(0,1fr)}
+    .app[data-view="list"] .main,.app[data-view="list"] .mem{display:none}
+    .app[data-view="chat"]{grid-template-columns:minmax(0,1fr)}
+    .app[data-view="chat"] .rail,.app[data-view="chat"] .chs,.app[data-view="chat"] .mem{display:none}
+    .app[data-view="members"]{grid-template-columns:minmax(0,1fr)}
+    .app[data-view="members"] .rail,.app[data-view="members"] .chs,.app[data-view="members"] .main{display:none}
+    .app[data-view="members"] .mem{display:flex}
+    .only-m{display:inline-flex!important}
   }
+  .only-m{display:none}
 
-  .av{flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;
-    background:linear-gradient(145deg,#9a86ff,#5fa8ff);box-shadow:0 0 0 1.5px rgba(255,255,255,.45)}
-  .av img{width:100%;height:100%;object-fit:cover}
+  /* ---------- แถบเซิร์ฟเวอร์ ---------- */
+  .sb{position:relative;flex:none;width:46px;height:46px;border:0;border-radius:15px;padding:0;overflow:hidden;
+    background:var(--p3);color:var(--tx);font-weight:700;font-size:16px;display:grid;place-items:center;
+    transition:border-radius var(--fast),background var(--fast),transform var(--fast)}
+  .sb img{width:100%;height:100%;object-fit:cover;display:block}
+  .sb:hover{border-radius:12px;background:var(--p4)}
+  .sb:active{transform:scale(.96)}
+  .sbw{position:relative;display:flex;align-items:center;justify-content:center;width:100%}
+  .sbw::before{content:"";position:absolute;left:0;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--tx);transition:height var(--fast)}
+  .sbw.on::before{height:28px}
+  .sbw.on .sb{border-radius:12px;background:var(--ac2)}
+  .sb.add{background:transparent;border:1px dashed var(--p4);color:var(--ac);font-size:22px;font-weight:400}
+  .sb.add:hover{background:var(--p3)}
+  .badge{position:absolute;right:10px;bottom:-2px;min-width:10px;height:10px;border-radius:10px;background:var(--dn);border:2px solid var(--bg)}
 
-  .mini{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;
-    transition:transform .35s var(--spring)}
-  .mini:active{transform:scale(.93)}
+  /* ---------- รายการช่อง ---------- */
+  .bnr{position:relative;overflow:hidden;width:100%;background:var(--p3);flex:none}
+  .bnr img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+  .sh{display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:var(--p1);text-align:left;flex:none}
+  .sh:hover{background:var(--p2)}
+  .sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+  .sh i{color:var(--mut);font-style:normal;font-size:12px}
+  .chl{flex:1;min-height:0;overflow-y:auto;padding:8px 8px 12px}
+  .cat{display:flex;align-items:center;gap:6px;padding:14px 6px 4px;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.3px;border:0;background:none;width:100%;text-align:left}
+  .cat:hover{color:var(--tx)}
+  .cat .ar{display:inline-block;transition:transform var(--fast);font-size:10px}
+  .cat.cl .ar{transform:rotate(-90deg)}
+  .cat span.n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat .ib{margin-left:auto}
+  .ch{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:none;color:var(--mut);text-align:left;transition:background var(--fast),color var(--fast)}
+  .ch:hover{background:var(--p2);color:var(--tx)}
+  .ch.on{background:var(--p3);color:var(--tx)}
+  .ch.un{color:var(--tx);font-weight:700}
+  .ch .h{opacity:.7;font-weight:400}
+  .ch span.n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ch .dot{width:8px;height:8px;border-radius:8px;background:var(--tx)}
+  .me{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg);flex:none}
+  .me .t{flex:1;min-width:0;line-height:1.2}
+  .me .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .me .t small{color:var(--mut);font-size:12px}
+  .empty{padding:24px 16px;color:var(--mut);text-align:center;font-size:14px;line-height:1.7}
 
-  /* รายการห้อง */
-  .sideHead{display:flex;align-items:center;gap:8px;padding:12px}
-  .tabs{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px;background:rgba(0,0,0,.18)}
-  .tabs button{border:0;background:none;padding:8px;border-radius:99px;font-weight:700;font-size:13px;opacity:.65;cursor:pointer;transition:background .25s,opacity .25s}
-  .tabs button.on{opacity:1;background:rgba(255,255,255,.22);box-shadow:inset 1px 2px 4px rgba(255,255,255,.4)}
-  .plus{flex:none;width:40px;height:40px;border-radius:50%;border:0;font-size:24px;line-height:1;cursor:pointer;
-    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
-    box-shadow:inset 2px 3px 6px rgba(255,255,255,.5),0 8px 18px rgba(95,120,255,.4);transition:transform .35s var(--spring)}
-  .plus:active{transform:scale(.9)}
-  .list{flex:1;overflow:auto;padding:0 10px 12px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
-  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:20px;background:rgba(255,255,255,.07);cursor:pointer;
-    transition:background .25s,transform .35s var(--spring)}
-  .row:active{transform:scale(.98)}
-  .row.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
-  .ic{flex:none;width:42px;height:42px;border-radius:15px;display:grid;place-items:center;font-weight:800;
-    background:linear-gradient(145deg,rgba(154,134,255,.9),rgba(95,168,255,.9));box-shadow:inset 1px 2px 4px rgba(255,255,255,.5)}
-  .rt{min-width:0;flex:1;display:flex;flex-direction:column}
-  .rt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rt small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tag{flex:none;font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(126,240,192,.25);color:#b7ffe0}
-  .empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+  /* ---------- ส่วนหัวแชต ---------- */
+  .mh{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);flex:none}
+  .mh .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+  .mh .t b{white-space:nowrap}
+  .mh .t small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ib{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--mut);transition:background var(--fast),color var(--fast)}
+  .ib:hover{background:var(--p3);color:var(--tx)}
+  .ib.on{color:var(--tx);background:var(--p3)}
 
-  /* แชต */
-  .none{flex:1;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
-  .chat[data-has="0"] .chatBody{display:none}
-  .chat[data-has="1"] .none{display:none}
-  .chatBody{flex:1;min-height:0;display:flex;flex-direction:column}
-  .chead{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid rgba(255,255,255,.14)}
-  .back{display:none}
-  @media (max-width:760px){.back{display:block}}
-  .ct{flex:1;min-width:0;display:flex;flex-direction:column}
-  .ct b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ct small{color:var(--muted);font-size:12px}
-  .msgs{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
-  .msg{display:flex;gap:8px;max-width:88%;align-items:flex-end;animation:pop .35s var(--ease)}
-  .msg.me{align-self:flex-end;flex-direction:row-reverse}
-  @keyframes pop{from{opacity:0;transform:translate3d(0,8px,0) scale(.98)}to{opacity:1;transform:none}}
-  .bubble{min-width:0;padding:8px 13px 9px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
-  .me .bubble{background:linear-gradient(145deg,rgba(150,128,255,.8),rgba(80,160,255,.8));border-color:rgba(255,255,255,.3)}
-  .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:2px}
-  .meta b{font-weight:700;color:#fff}
-  .x{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;opacity:.6;cursor:pointer}
-  .text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45}
-  .join{margin:auto;max-width:320px;text-align:center;padding:20px}
-  .join p{color:var(--muted);line-height:1.6}
+  /* ---------- ข้อความ ---------- */
+  .msgs{flex:1;min-height:0;overflow-y:auto;padding:12px 0 8px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+  .more{margin:4px auto 10px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--mut);font-size:13px}
+  .more:hover{color:var(--tx);background:var(--p3)}
+  .m{position:relative;display:flex;gap:12px;padding:2px 16px 2px 16px}
+  .m.first{margin-top:12px}
+  .m:hover{background:rgba(255,255,255,.025)}
+  .m.sel{background:rgba(255,255,255,.04)}
+  .m.nw{animation:fi .22s ease}
+  .m .av{margin-top:2px}
+  .m .sp{flex:none;width:38px}
+  .m .bd{min-width:0;flex:1}
+  .m .hd{display:flex;align-items:baseline;gap:8px}
+  .m .hd b{font-size:15px}
+  .m .hd small{color:var(--mut);font-size:12px}
+  .m .tx{white-space:pre-wrap;word-break:break-word}
+  .m .tx .ed{color:var(--mut);font-size:11px;margin-left:4px}
+  .m .acts{position:absolute;right:14px;top:-14px;display:none;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--p1)}
+  .m:hover .acts,.m.sel .acts{display:flex}
+  .emo{width:22px;height:22px;vertical-align:-5px;object-fit:contain}
+  .stk{display:block;width:150px;height:150px;object-fit:contain;margin-top:4px}
+  .medit{width:100%;padding:8px 10px;border:1px solid var(--ac2);border-radius:8px;background:var(--p1);outline:none}
+  @keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-  .composer{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.14)}
-  .fld{flex:1;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);transition:border-color .25s,background .25s}
-  .fld:focus-within{border-color:rgba(255,255,255,.75);background:rgba(255,255,255,.18)}
-  .fld input{width:100%;padding:13px 18px;border:0;outline:none;background:transparent;font-size:16px}
-  .fld input::placeholder{color:rgba(255,255,255,.45)}
-  .send{flex:none;width:48px;height:48px;border:0;border-radius:50%;font-size:18px;cursor:pointer;
-    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
-    box-shadow:inset 2px 3px 6px rgba(255,255,255,.5),0 8px 18px rgba(95,120,255,.4);transition:transform .35s var(--spring)}
-  .send:active{transform:scale(.9)}
+  .cmp{position:relative;padding:0 16px 14px;flex:none}
+  .cmpbox{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;border-radius:12px;background:var(--p3)}
+  .cmpbox input{flex:1;min-width:0;border:0;background:none;outline:none;padding:10px 0;font-size:16px}
+  .cmpbox input::placeholder{color:var(--mut)}
+  .picker{position:absolute;right:16px;bottom:62px;width:min(340px,calc(100vw - 32px));height:320px;border:1px solid var(--line);border-radius:12px;background:var(--p1);display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.4);animation:fi .15s ease;z-index:5}
+  .picker .tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+  .picker .tabs button{flex:1;padding:6px;border:0;border-radius:8px;background:none;color:var(--mut)}
+  .picker .tabs button.on{background:var(--p3);color:var(--tx)}
+  .picker .grid{flex:1;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;align-content:start}
+  .picker .grid.st{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .picker .grid button{border:0;border-radius:8px;background:none;padding:4px;font-size:24px;line-height:1.2;display:grid;place-items:center}
+  .picker .grid button:hover{background:var(--p3)}
+  .picker .grid img{width:32px;height:32px;object-fit:contain}
+  .picker .grid.st img{width:80px;height:80px}
+  .picker .lab{grid-column:1/-1;color:var(--mut);font-size:12px;padding:4px 2px}
 
-  /* กล่องป๊อปอัป (สร้างห้อง/สมาชิก/เมนู) */
-  .modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(5,6,14,.55)}
-  .modal.on{display:grid}
-  .mbox{width:100%;max-width:380px;max-height:80dvh;overflow:auto;padding:20px;border-radius:28px;animation:pop .4s var(--ease)}
-  .mbox h3{margin:0 0 14px;font-size:19px}
-  .mbox .fld{margin-bottom:10px}
-  .btn{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:99px;font-weight:800;cursor:pointer;
-    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
-    box-shadow:inset 2px 3px 7px rgba(255,255,255,.55),inset -3px -5px 10px rgba(30,40,160,.3),0 10px 24px rgba(95,120,255,.4);
-    transition:transform .4s var(--spring)}
-  .btn:active{transform:scale(1.04,.93)}
-  .btn.ghost{background:rgba(255,255,255,.16);box-shadow:inset 2px 3px 7px rgba(255,255,255,.35)}
-  .btn.danger{background:linear-gradient(145deg,rgba(255,120,120,.9),rgba(230,70,110,.9))}
-  .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  /* ---------- รายชื่อสมาชิก ---------- */
+  .mem .top{display:flex;align-items:center;gap:8px;height:52px;padding:0 14px;border-bottom:1px solid var(--line);flex:none}
+  .mem .top b{flex:1}
+  .meml{flex:1;overflow-y:auto;padding:8px}
+  .grp{padding:14px 8px 4px;color:var(--mut);font-size:12px;font-weight:700}
+  .mb{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;text-align:left}
+  .mb:hover{background:var(--p2)}
+  .mb.off{opacity:.45}
+  .mb span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .av{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--ac2);color:#0f1413}
+  .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .av .on{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:10px;background:#59b88a;border:2px solid var(--p1)}
 
-  .toast{position:fixed;left:50%;bottom:24px;z-index:40;transform:translate(-50%,20px);opacity:0;pointer-events:none;
-    padding:10px 18px;border-radius:99px;font-size:14px;transition:opacity .3s,transform .4s var(--spring)}
+  /* ---------- กล่องโต้ตอบ ---------- */
+  .ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(8,9,10,.62)}
+  .dlg{width:100%;max-width:440px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--p1);box-shadow:0 20px 50px rgba(0,0,0,.45);animation:pop .16s ease}
+  .dlg.wide{max-width:900px;height:calc(100dvh - 32px)}
+  @keyframes pop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+  .dh{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line);flex:none}
+  .dh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+  .db{padding:16px 18px 18px;overflow-y:auto;min-height:0}
+  .db p{margin:0 0 14px;color:var(--tx)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row.end{justify-content:flex-end;margin-top:14px}
+  .row.sp{justify-content:space-between}
+  .grow{flex:1;min-width:0}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--p3);color:var(--tx);font-weight:600;transition:background var(--fast),transform var(--fast)}
+  .btn:hover{background:var(--p4)}
+  .btn:active{transform:scale(.98)}
+  .btn.pri{background:var(--ac2);border-color:var(--ac2);color:#0f1413}
+  .btn.pri:hover{background:var(--ac)}
+  .btn.dn{background:var(--dn);border-color:var(--dn);color:#1a0c0c}
+  .btn.line{background:none}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.block{display:flex;width:100%}
+
+  label.f{display:block;margin:0 0 14px}
+  label.f>span{display:block;margin:0 0 6px;color:var(--mut);font-size:12px;font-weight:700}
+  label.f small{display:block;margin-top:5px;color:var(--mut);font-size:12px}
+  .inp,select.inp,textarea.inp{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--p2);outline:none;transition:border-color var(--fast)}
+  .inp:focus{border-color:var(--ac2)}
+  textarea.inp{resize:vertical;min-height:90px}
+  input[type=range]{width:100%;accent-color:var(--ac)}
+  input[type=color]{width:42px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--p2)}
+
+  .sw{position:relative;display:inline-block;flex:none;width:40px;height:24px}
+  .sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+  .sw i{position:absolute;inset:0;border-radius:24px;background:var(--p4);transition:background var(--fast)}
+  .sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#cfd3d9;transition:transform var(--fast)}
+  .sw input:checked + i{background:var(--ac2)}
+  .sw input:checked + i::after{transform:translateX(16px);background:#fff}
+  .sw input:disabled + i{opacity:.45}
+
+  .li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--p2);margin-bottom:8px}
+  .li .t{flex:1;min-width:0}
+  .li .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .li .t small{color:var(--mut);font-size:12px}
+  .pl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pl .t{flex:1;min-width:0}
+  .pl .t small{display:block;color:var(--mut);font-size:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--tx)}
+  .chip i{width:9px;height:9px;border-radius:9px;display:inline-block}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .tg .it{position:relative;padding:12px 8px;border:1px solid var(--line);border-radius:10px;background:var(--p2);text-align:center}
+  .tg .it img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto 6px}
+  .tg .it.e img{width:36px;height:36px}
+  .tg .it small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tg .it button{position:absolute;right:4px;top:4px}
+  .tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+  .tpl button{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--p2);text-align:left;transition:border-color var(--fast),background var(--fast)}
+  .tpl button b{display:block}
+  .tpl button small{color:var(--mut);font-size:12px}
+  .tpl button.on{border-color:var(--ac);background:var(--p3)}
+  .seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--p2);border:1px solid var(--line);margin-bottom:14px}
+  .seg button{flex:1;padding:7px;border:0;border-radius:8px;background:none;color:var(--mut)}
+  .seg button.on{background:var(--p4);color:var(--tx)}
+  .lk{display:flex;gap:8px}
+  .lk input{flex:1;min-width:0}
+  .cardimg{display:block;width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:12px}
+  .dz{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+  .dz h4{margin:0 0 6px;color:var(--dn)}
+
+  /* ---------- หน้าตั้งค่า ---------- */
+  .dlg.wide .db{padding:0;display:flex;flex-direction:column;flex:1;min-height:0}
+  .sset{display:grid;grid-template-columns:220px minmax(0,1fr);flex:1;min-height:0}
+  .snav{border-right:1px solid var(--line);padding:10px;overflow-y:auto}
+  .snav button{display:block;width:100%;padding:9px 12px;margin-bottom:2px;border:0;border-radius:8px;background:none;text-align:left;color:var(--mut)}
+  .snav button:hover{background:var(--p2);color:var(--tx)}
+  .snav button.on{background:var(--p3);color:var(--tx)}
+  .snav .g{padding:12px 12px 4px;color:var(--mut);font-size:11px;font-weight:700}
+  .sbody{overflow-y:auto;padding:18px 20px 28px;min-width:0}
+  .sbody h3{margin:0 0 4px;font-size:18px}
+  .sbody .ds{margin:0 0 16px;color:var(--mut);font-size:13px}
+  .sset .bk{display:none}
+  @media (max-width:760px){
+    .dlg.wide{max-width:none;height:calc(100dvh - 32px)}
+    .sset{grid-template-columns:minmax(0,1fr)}
+    .sset[data-sv="nav"] .sbody{display:none}
+    .sset[data-sv="content"] .snav{display:none}
+    .sset .bk{display:inline-flex}
+  }
+  .perm{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .perm .t{flex:1;min-width:0}
+  .perm .t small{display:block;color:var(--mut);font-size:12px}
+  .perm.adm .t b{color:var(--dn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl td:first-child{color:var(--mut);white-space:nowrap}
+
+  .pop{position:fixed;z-index:60;min-width:230px;max-width:calc(100vw - 24px);padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--p1);box-shadow:0 12px 32px rgba(0,0,0,.45);animation:fi .12s ease}
+  .pop button{display:block;width:100%;padding:9px 12px;border:0;border-radius:7px;background:none;text-align:left}
+  .pop button:hover{background:var(--p3)}
+  .pop button.dn{color:var(--dn)}
+  .pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+  .toast{position:fixed;left:50%;bottom:22px;z-index:200;max-width:calc(100vw - 32px);transform:translate(-50%,12px);opacity:0;pointer-events:none;
+    padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--p4);font-size:14px;transition:opacity .2s,transform .2s}
   .toast.on{opacity:1;transform:translate(-50%,0)}
 
-  @media (prefers-reduced-motion:reduce){.blob{animation:none}.msg,.mbox{animation:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="boot" id="boot"><div><div class="spin"></div><p id="bootMsg">กำลังตรวจสอบการเข้าสู่ระบบ...</p></div></div>
 
-<div class="boot" id="boot"><div><div class="spin"></div><p>กำลังตรวจสอบการเข้าสู่ระบบ...</p></div></div>
-
-<div class="app" id="app" data-view="list">
-  <header class="top glass">
-    <div class="brand"><i>RT</i><b>RT Superchat</b></div>
-    <div class="meBox"><div id="meAv"></div><span id="meName"></span><button class="mini" id="switch" type="button">สลับบัญชี</button></div>
-  </header>
-
-  <div class="main">
-    <aside class="side glass">
-      <div class="sideHead">
-        <div class="tabs"><button id="tabMine" class="on" type="button">ห้องของฉัน</button><button id="tabAll" type="button">สำรวจ</button></div>
-        <button class="plus" id="create" type="button" title="สร้างห้อง">+</button>
-      </div>
-      <div class="list" id="list"></div>
-    </aside>
-
-    <section class="chat glass" id="chat" data-has="0">
-      <div class="none">เลือกห้องจากรายการ หรือสร้างห้องใหม่</div>
-      <div class="chatBody">
-        <div class="chead">
-          <button class="mini back" id="back" type="button">‹</button>
-          <div class="ct"><b id="cTitle"></b><small id="cSub"></small></div>
-          <button class="mini" id="menu" type="button">⋯</button>
-        </div>
-        <div class="msgs" id="msgs"></div>
-        <form class="composer" id="composer" autocomplete="off">
-          <div class="fld"><input id="input" type="text" maxlength="2000" placeholder="พิมพ์ข้อความ..."></div>
-          <button class="send" type="submit" aria-label="ส่ง">➤</button>
-        </form>
-      </div>
-    </section>
-  </div>
+<div class="app" id="app" data-view="list" data-mem="1">
+  <nav class="rail" id="rail"></nav>
+  <aside class="chs" id="chs"></aside>
+  <main class="main" id="main">
+    <header class="mh" id="mh"></header>
+    <div class="msgs" id="msgs"></div>
+    <div class="cmp" id="cmp"></div>
+  </main>
+  <aside class="mem" id="mem"></aside>
 </div>
-
-<div class="modal" id="modal"><div class="mbox glass" id="modalBox"></div></div>
-<div class="toast glass" id="toast"></div>
+<div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
   // ====== ตั้งค่า ======
   const SUPABASE_URL = "https://uqbgwwqhkiduroryhhxl.supabase.co";
@@ -190,53 +287,217 @@
   const LOGIN_URL    = "https://magicpassword-nu.vercel.app/";   // ศูนย์กลางล็อกอิน magicRT
   // =====================
 
-  if ((navigator.deviceMemory && navigator.deviceMemory <= 4) ||
-      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-      /[?&]lite\b/.test(location.search)) document.body.classList.add("lite");
-
   const sb = supabase.createClient(SUPABASE_URL, ANON_KEY, {
     auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true }
   });
   const $ = id => document.getElementById(id);
+
+  /* ================= เครื่องมือพื้นฐาน ================= */
+  const PROPS = new Set(["value","checked","disabled","selected","hidden","multiple","min","max","step","rows","accept","type","placeholder"]);
   function h(tag, props, ...kids){
     const e = document.createElement(tag);
     for (const [k,v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
       if (k === "class") e.className = v;
       else if (k === "text") e.textContent = v;
+      else if (k === "style") e.style.cssText = v;
       else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v);
+      else if (PROPS.has(k)) e[k] = v;
+      else e.setAttribute(k, v === true ? "" : v);
     }
-    for (const c of kids.flat()) if (c != null) e.append(c);
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c);
     return e;
   }
-
-  const S = { me:null, profile:null, tab:"mine", mine:[], all:[], myIds:new Set(),
-              roomId:null, room:null, myRole:null, chan:null, cache:new Map(), rendered:new Set() };
-
   let tt;
-  function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 2600); }
-  function openModal(title, ...content){ $("modalBox").replaceChildren(h("h3",{text:title}), ...content); $("modal").classList.add("on"); }
-  function closeModal(){ $("modal").classList.remove("on"); }
-  $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+  function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 2800); }
+  const fail = (e, fallback) => toast((e && e.message) || fallback || "เกิดข้อผิดพลาด");
+  const byPos = (a,b) => a.position - b.position;
+  const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+  function fmtTime(iso){
+    const d = new Date(iso), n = new Date();
+    const t = d.toLocaleTimeString("th-TH", { hour:"2-digit", minute:"2-digit" });
+    return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString("th-TH", { day:"numeric", month:"short" }) + " " + t;
+  }
+  const fmtDate = iso => new Date(iso).toLocaleDateString("th-TH", { day:"numeric", month:"short", year:"numeric" });
+  async function copyText(t){
+    try { await navigator.clipboard.writeText(t); toast("คัดลอกแล้ว"); }
+    catch (e) {
+      const i = h("input",{value:t}); document.body.append(i); i.select();
+      try { document.execCommand("copy"); toast("คัดลอกแล้ว"); } catch (e2) { toast("คัดลอกไม่ได้"); }
+      i.remove();
+    }
+  }
 
-  const fmtTime = iso => new Date(iso).toLocaleTimeString("th-TH", { hour:"2-digit", minute:"2-digit" });
-  const isOwner = () => S.profile && S.profile.role === "owner";
+  /* ---------- กล่องโต้ตอบ ---------- */
+  function dlg(title, body, o){
+    o = o || {};
+    const ov = h("div",{class:"ov"});
+    const box = h("div",{class:"dlg" + (o.wide ? " wide" : "")},
+      h("div",{class:"dh"}, h("b",{text:title}), h("button",{class:"ib",type:"button",text:"✕",onclick:() => close()})),
+      body);
+    ov.append(box); document.body.append(ov);
+    let closed = false;
+    function close(){ if (closed) return; closed = true; ov.remove(); if (o.onclose) o.onclose(); }
+    ov.addEventListener("pointerdown", e => { if (e.target === ov && !o.sticky) close(); });
+    return { close, box, ov };
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    const all = document.querySelectorAll(".ov");
+    const top = all[all.length - 1];
+    const x = top && top.querySelector(".dh .ib");
+    if (x) x.click();
+  });
+  function ask(msg, ok, danger){
+    return new Promise(res => {
+      let done = false;
+      const fin = v => { if (!done) { done = true; d.close(); res(v); } };
+      const body = h("div",{class:"db"}, h("p",{text:msg}),
+        h("div",{class:"row end"},
+          h("button",{class:"btn",type:"button",text:"ยกเลิก",onclick:() => fin(false)}),
+          h("button",{class:"btn " + (danger ? "dn" : "pri"),type:"button",text:ok || "ยืนยัน",onclick:() => fin(true)})));
+      const d = dlg("ยืนยัน", body, { onclose:() => fin(false) });
+    });
+  }
+  function popMenu(anchor, items){
+    document.querySelectorAll(".pop").forEach(p => p.remove());
+    const r = anchor.getBoundingClientRect();
+    const p = h("div",{class:"pop"}, items.map(it => it === "-" ? h("hr") :
+      h("button",{type:"button",class:it.dn ? "dn" : "",text:it.t,onclick:() => { p.remove(); it.f(); }})));
+    document.body.append(p);
+    const w = p.offsetWidth, hh = p.offsetHeight;
+    p.style.left = clamp(r.left, 8, innerWidth - w - 8) + "px";
+    p.style.top = (r.bottom + hh + 12 > innerHeight ? Math.max(8, r.top - hh - 4) : r.bottom + 4) + "px";
+    setTimeout(() => {
+      const off = e => { if (!p.contains(e.target)) { p.remove(); document.removeEventListener("pointerdown", off, true); } };
+      document.addEventListener("pointerdown", off, true);
+    }, 0);
+  }
+  function sw(checked, onchange, disabled){
+    const i = h("input",{type:"checkbox",checked:!!checked,disabled:!!disabled});
+    i.addEventListener("change", () => onchange && onchange(i.checked));
+    return h("label",{class:"sw"}, i, h("i"));
+  }
+  const fld = (label, input, hint) => h("label",{class:"f"}, h("span",{text:label}), input, hint ? h("small",{text:hint}) : null);
 
-  function avatarEl(u, size){
+  /* ---------- รูปภาพ ---------- */
+  function loadImage(file){
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(file), i = new Image();
+      i.onload = () => { URL.revokeObjectURL(u); res(i); };
+      i.onerror = () => { URL.revokeObjectURL(u); rej(new Error("เปิดรูปนี้ไม่ได้")); };
+      i.src = u;
+    });
+  }
+  const toBlob = (c, type, q) => new Promise(res => c.toBlob(res, type, q));
+  async function resizeImg(file, o){
+    const img = await loadImage(file);
+    let sx = 0, sy = 0, sw_ = img.width, sh_ = img.height, w, hgt;
+    if (o.square) {
+      const s = Math.min(img.width, img.height); sx = (img.width - s) / 2; sy = (img.height - s) / 2; sw_ = sh_ = s;
+      w = hgt = o.max;
+    } else {
+      const k = Math.min(1, o.max / Math.max(img.width, img.height));
+      w = Math.round(img.width * k); hgt = Math.round(img.height * k);
+    }
+    const c = document.createElement("canvas"); c.width = w; c.height = hgt;
+    const x = c.getContext("2d");
+    if (o.type === "image/jpeg") { x.fillStyle = "#1a1c1f"; x.fillRect(0, 0, w, hgt); }
+    x.drawImage(img, sx, sy, sw_, sh_, 0, 0, w, hgt);
+    const blob = await toBlob(c, o.type, o.q || .86);
+    return { blob, url:c.toDataURL(o.type, o.q || .86) };
+  }
+  async function uploadAsset(path, blob){
+    const r = await sb.storage.from("server-assets").upload(path, blob, { upsert:true, contentType:blob.type });
+    if (r.error) throw r.error;
+    return sb.storage.from("server-assets").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+  }
+  function pickFile(cb){
+    const i = h("input",{type:"file",accept:"image/*"});
+    i.addEventListener("change", () => { if (i.files[0]) cb(i.files[0]); });
+    i.click();
+  }
+
+  /* ================= สิทธิ์ ================= */
+  const P = { SEND:2n, STICKER:4n, MSG:8n, CHAN:16n, ROLES:32n, SERVER:64n, EXPR:128n, KICK:256n, BAN:512n, INVITE:1024n, AUDIT:2048n, ADMIN:4096n };
+  const PERMS = [
+    [P.SEND,"ส่งข้อความ","พิมพ์ข้อความในช่องต่างๆ"],
+    [P.STICKER,"ใช้สติกเกอร์","ส่งสติกเกอร์ของเซิร์ฟเวอร์"],
+    [P.INVITE,"สร้างคำเชิญ","สร้างลิงก์และการ์ดเชิญ"],
+    [P.MSG,"จัดการข้อความ","ลบข้อความของคนอื่น"],
+    [P.CHAN,"จัดการช่อง","สร้าง แก้ไข ลบ และจัดเรียงช่อง"],
+    [P.ROLES,"จัดการบทบาท","สร้างและแก้ไขบทบาทที่ต่ำกว่าตัวเอง รวมถึงมอบบทบาท"],
+    [P.EXPR,"จัดการอีโมจิและสติกเกอร์","เพิ่มและลบอีโมจิ สติกเกอร์"],
+    [P.KICK,"เตะสมาชิก","นำสมาชิกที่ยศต่ำกว่าออกจากเซิร์ฟเวอร์"],
+    [P.BAN,"แบนสมาชิก","แบนและปลดแบนสมาชิก"],
+    [P.AUDIT,"ดูบันทึกการตรวจสอบ","ดูประวัติการจัดการเซิร์ฟเวอร์"],
+    [P.SERVER,"จัดการเซิร์ฟเวอร์","แก้ชื่อ ปก ไอคอน AutoMod และความปลอดภัย"],
+    [P.ADMIN,"ผู้ดูแลระบบ","ทำได้ทุกอย่าง (ยกเว้นยศที่สูงกว่า) ให้เฉพาะคนที่ไว้ใจ"]
+  ];
+  const ALL = (1n << 62n) - 1n;
+
+  const S = {
+    me:null, profile:null, servers:[], sid:null, cid:null, srv:null, channels:[], roles:[], members:[],
+    mroles:new Map(), stickers:[], emojis:[], msgs:[], hasMore:false, last:null, online:new Set(),
+    unread:new Set(), collapsed:new Set(), pcache:new Map(), chan:null, picker:false, setKey:null, redraw:null, view:"list"
+  };
+  const isOwner = () => !!S.srv && S.srv.owner_id === S.me.id;
+  function rolesOf(uid){ const ids = S.mroles.get(uid) || new Set(); return S.roles.filter(r => r.is_everyone || ids.has(r.id)); }
+  function permsOf(uid){
+    if (S.srv.owner_id === uid) return ALL;
+    return rolesOf(uid).reduce((a, r) => a | BigInt(r.permissions), 0n);
+  }
+  const has = (bit, uid) => (permsOf(uid || S.me.id) & (bit | P.ADMIN)) !== 0n;
+  function topPos(uid){
+    if (S.srv.owner_id === uid) return 1e9;
+    return rolesOf(uid).reduce((m, r) => Math.max(m, r.position), 0);
+  }
+  function topRole(uid){
+    return rolesOf(uid).filter(r => !r.is_everyone).sort((a,b) => b.position - a.position)[0] || null;
+  }
+  function topHoist(uid){
+    return rolesOf(uid).filter(r => r.hoist && !r.is_everyone).sort((a,b) => b.position - a.position)[0] || null;
+  }
+  const assignable = () => S.roles.filter(r => !r.is_everyone && (isOwner() || r.position < topPos(S.me.id)));
+  const canActOn = uid => uid !== S.me.id && S.srv.owner_id !== uid && (isOwner() || topPos(uid) < topPos(S.me.id));
+  const anyManage = () => has(P.CHAN | P.ROLES | P.SERVER | P.EXPR | P.KICK | P.BAN | P.AUDIT | P.INVITE);
+
+  /* ================= โปรไฟล์ / ชื่อ ================= */
+  const memberOf = uid => S.members.find(m => m.user_id === uid);
+  function profOf(uid){
+    const m = memberOf(uid);
+    if (m && m.profiles) return m.profiles;
+    return S.pcache.get(uid) || {};
+  }
+  const nameOf = uid => { const m = memberOf(uid); return (m && m.nickname) || profOf(uid).username || "ไม่ทราบชื่อ"; };
+  async function ensureProfiles(ids){
+    const need = [...new Set(ids)].filter(id => id && !memberOf(id) && !S.pcache.has(id));
+    if (!need.length) return;
+    const { data } = await sb.from("profiles").select("id,username,avatar_url").in("id", need);
+    (data || []).forEach(p => S.pcache.set(p.id, p));
+  }
+  function avatarEl(u, size, online){
     const d = h("div",{class:"av"});
-    d.style.width = d.style.height = size + "px"; d.style.fontSize = Math.round(size*.42) + "px";
+    d.style.width = d.style.height = size + "px"; d.style.fontSize = Math.round(size * .42) + "px";
     if (u && u.avatar_url) d.append(h("img",{src:u.avatar_url,alt:""}));
-    else d.textContent = ((u && u.username) || "?")[0].toUpperCase();
+    else d.append(((u && u.username) || "?")[0].toUpperCase());
+    if (online) d.append(h("span",{class:"on"}));
     return d;
   }
-
-  /* ---------- เข้าสู่ระบบผ่าน magicRT ---------- */
-  function goLogin(){
-    location.replace(LOGIN_URL + "?redirect=" + encodeURIComponent(location.origin + location.pathname));
+  function iconEl(s, cls){
+    const b = h("span",{class:cls || ""});
+    if (s.icon_url) b.append(h("img",{src:s.icon_url,alt:""}));
+    else b.append(s.name[0].toUpperCase());
+    return b;
   }
 
+  /* ================= เข้าสู่ระบบผ่าน magicRT ================= */
+  function goLogin(){
+    location.replace(LOGIN_URL + "?redirect=" + encodeURIComponent(location.origin + location.pathname + location.search));
+  }
+  const inviteUrl = code => location.origin + location.pathname + "?invite=" + code;
+
   async function boot(){
-    // รับกุญแจที่ magicRT ส่งกลับมาทาง # แล้วล้างทิ้งจากลิงก์ทันที
     const hs = new URLSearchParams(location.hash.slice(1));
     const at = hs.get("access_token"), rt = hs.get("refresh_token");
     if (at && rt) {
@@ -249,220 +510,1087 @@
     S.me = session.user;
 
     const { data:p, error } = await sb.from("profiles").select("id,username,avatar_url,role,terms_accepted_at").eq("id", S.me.id).maybeSingle();
-    if (error) { $("boot").querySelector("p").textContent = "โหลดโปรไฟล์ไม่ได้: " + error.message; return; }
-    if (!p || !p.avatar_url || !p.terms_accepted_at) return goLogin();   // ไปทำขั้นที่ขาดที่ magicRT
-    S.profile = p; S.cache.set(p.id, p);
-
-    $("meAv").append(avatarEl(p, 30)); $("meName").textContent = "@" + p.username;
-    await loadMine();
-    if (!S.mine.length) { S.tab = "all"; await loadAll(); }
-    renderList();
-    $("boot").remove();
+    if (error) { $("bootMsg").textContent = "โหลดโปรไฟล์ไม่ได้: " + error.message; return; }
+    if (!p || !p.avatar_url || !p.terms_accepted_at) return goLogin();
+    S.profile = p; S.pcache.set(p.id, p);
     sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") goLogin(); });
+
+    await loadServers();
+    const code = new URLSearchParams(location.search).get("invite");
+    let want = null;
+    try { want = localStorage.getItem("rt_last_sid"); } catch (e) {}
+    const first = S.servers.find(s => s.id === want) || S.servers[0];
+    $("boot").remove();
+    if (first) await selectServer(first.id); else renderAll();
+    if (code) showInvite(code);
   }
 
-  $("switch").onclick = goLogin;   // magicRT มีปุ่ม "ใช้บัญชีอื่น"
-
-  /* ---------- รายการห้อง ---------- */
-  async function loadMine(){
-    const { data } = await sb.from("room_members")
-      .select("room_role,rooms(id,name,description,created_by)")
-      .eq("user_id", S.me.id).order("joined_at", { ascending:false });
-    S.mine = (data || []).filter(r => r.rooms).map(r => Object.assign({}, r.rooms, { role:r.room_role }));
-    S.myIds = new Set(S.mine.map(r => r.id));
+  /* ================= โหลดข้อมูล ================= */
+  async function loadServers(){
+    const { data } = await sb.from("server_members").select("joined_at,servers(id,name,icon_url,owner_id)")
+      .eq("user_id", S.me.id).order("joined_at");
+    S.servers = (data || []).map(x => x.servers).filter(Boolean);
   }
-  async function loadAll(){
-    const { data } = await sb.from("rooms").select("id,name,description,created_by").order("created_at", { ascending:false }).limit(60);
-    S.all = data || [];
-  }
-
-  function renderList(){
-    const list = $("list"); list.replaceChildren();
-    $("tabMine").classList.toggle("on", S.tab === "mine");
-    $("tabAll").classList.toggle("on", S.tab === "all");
-    const rows = S.tab === "mine" ? S.mine : S.all;
-    if (!rows.length) {
-      list.append(h("p",{class:"empty",text: S.tab === "mine" ? "ยังไม่ได้อยู่ห้องไหน ลองดูแท็บสำรวจ หรือสร้างห้องใหม่ได้เลย" : "ยังไม่มีห้อง สร้างห้องแรกได้เลย"}));
-      return;
-    }
-    rows.forEach(r => list.append(
-      h("button",{class:"row" + (r.id === S.roomId ? " on" : ""), type:"button", onclick:() => openRoom(r.id)},
-        h("div",{class:"ic",text:r.name[0].toUpperCase()}),
-        h("div",{class:"rt"}, h("b",{text:r.name}), h("small",{text:r.description || "ไม่มีคำอธิบาย"})),
-        S.tab === "all" && S.myIds.has(r.id) ? h("span",{class:"tag",text:"เข้าร่วมแล้ว"}) : null)
-    ));
-  }
-  $("tabMine").onclick = async () => { S.tab = "mine"; renderList(); };
-  $("tabAll").onclick  = async () => { S.tab = "all"; await loadAll(); renderList(); };
-
-  /* ---------- สร้างห้อง ---------- */
-  $("create").onclick = () => {
-    const name = h("input",{type:"text",maxlength:"60",placeholder:"ชื่อห้อง",required:""});
-    const desc = h("input",{type:"text",maxlength:"200",placeholder:"คำอธิบายสั้นๆ (ไม่บังคับ)"});
-    const form = h("form",{onsubmit: async e => {
-        e.preventDefault();
-        const n = name.value.trim(); if (!n) return;
-        const { data, error } = await sb.from("rooms").insert({ name:n, description:desc.value.trim() || null, is_public:true }).select("id").single();
-        if (error) return toast(error.message);
-        closeModal(); await loadMine(); S.tab = "mine"; await openRoom(data.id);
-      }},
-      h("div",{class:"fld"}, name), h("div",{class:"fld"}, desc),
-      h("button",{class:"btn",type:"submit",text:"สร้างห้อง"}));
-    openModal("สร้างห้องใหม่", form);
-    name.focus();
-  };
-
-  /* ---------- เปิดห้อง ---------- */
-  async function openRoom(id){
-    const mineRoom = S.mine.find(x => x.id === id);
-    const r = mineRoom || S.all.find(x => x.id === id);
-    if (!r) return;
-    S.roomId = id; S.room = r; S.myRole = mineRoom ? mineRoom.role : null;
-    if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
-    S.rendered.clear();
-
-    $("app").dataset.view = "chat"; $("chat").dataset.has = "1";
-    $("cTitle").textContent = r.name;
-    $("cSub").textContent = S.myRole === "admin" ? "คุณเป็นผู้ดูแลห้อง" : S.myRole ? "สมาชิก" : "ยังไม่ได้เข้าร่วม";
-    $("msgs").replaceChildren();
-    renderList();
-
-    const canRead = !!S.myRole || isOwner();
-    $("composer").style.display = S.myRole ? "flex" : "none";
-    if (!canRead) {
-      $("msgs").append(h("div",{class:"join"},
-        h("h3",{text:r.name}), h("p",{text:r.description || "ห้องนี้ยังไม่มีคำอธิบาย"}),
-        h("button",{class:"btn",type:"button",text:"เข้าร่วมห้อง",onclick:joinRoom})));
-      return;
-    }
-    await loadMessages(); subscribe();
+  async function loadServerData(sid){
+    const [s, c, r, m, mr, st, em] = await Promise.all([
+      sb.from("servers").select("*").eq("id", sid).maybeSingle(),
+      sb.from("channels").select("*").eq("server_id", sid).order("position"),
+      sb.from("roles").select("*").eq("server_id", sid).order("position", { ascending:false }),
+      sb.from("server_members").select("user_id,nickname,joined_at,profiles(username,avatar_url)").eq("server_id", sid),
+      sb.from("member_roles").select("user_id,role_id").eq("server_id", sid),
+      sb.from("stickers").select("*").eq("server_id", sid).order("created_at"),
+      sb.from("emojis").select("*").eq("server_id", sid).order("name")
+    ]);
+    if (!s.data) return false;
+    S.srv = s.data; S.channels = c.data || []; S.roles = r.data || []; S.members = m.data || [];
+    S.mroles = new Map();
+    (mr.data || []).forEach(x => { if (!S.mroles.has(x.user_id)) S.mroles.set(x.user_id, new Set()); S.mroles.get(x.user_id).add(x.role_id); });
+    S.stickers = st.data || []; S.emojis = em.data || [];
+    return true;
   }
 
-  async function joinRoom(){
-    const { error } = await sb.from("room_members").insert({ room_id:S.roomId, user_id:S.me.id });
-    if (error) return toast(error.message);
-    await loadMine(); await openRoom(S.roomId);
+  const textChannels = () => S.channels.filter(c => c.type === "text");
+  function firstChannel(){
+    const cats = S.channels.filter(c => c.type === "category").sort(byPos);
+    const loose = S.channels.filter(c => c.type === "text" && !c.parent_id).sort(byPos);
+    if (loose[0]) return loose[0].id;
+    for (const k of cats) { const x = S.channels.filter(c => c.parent_id === k.id).sort(byPos)[0]; if (x) return x.id; }
+    return null;
   }
 
-  $("back").onclick = () => {
-    if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
-    S.roomId = null; $("chat").dataset.has = "0"; $("app").dataset.view = "list"; renderList();
-  };
-
-  /* ---------- ข้อความ ---------- */
-  async function ensureProfile(uid){
-    if (S.cache.has(uid)) return;
-    const { data } = await sb.from("profiles").select("id,username,avatar_url").eq("id", uid).maybeSingle();
-    if (data) S.cache.set(uid, data);
-  }
-  const canDelete = m => m.user_id === S.me.id || S.myRole === "admin" || isOwner();
-
-  function addMsg(m, scroll){
-    if (S.rendered.has(m.id)) return;
-    S.rendered.add(m.id);
-    const box = $("msgs");
-    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-    const p = S.cache.get(m.user_id) || {};
-    const mine = m.user_id === S.me.id;
-    let el;
-    const del = canDelete(m) ? h("button",{class:"x",type:"button",title:"ลบ",text:"×",onclick: async () => {
-      const r = await sb.from("messages").delete().eq("id", m.id).select("id");
-      if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
-      el.remove();
-    }}) : null;
-    el = h("div",{class:"msg" + (mine ? " me" : ""), "data-id":m.id},
-      avatarEl(p, 32),
-      h("div",{class:"bubble"},
-        h("div",{class:"meta"}, h("b",{text: mine ? "คุณ" : "@" + (p.username || "?")}), h("span",{text:fmtTime(m.created_at)}), del),
-        h("div",{class:"text",text:m.content})));
-    box.append(el);
-    if (scroll && (near || mine)) box.scrollTop = box.scrollHeight;
+  async function selectServer(id, cid){
+    unsub();
+    S.sid = id; S.msgs = []; S.last = null; S.unread = new Set(); S.picker = false;
+    try { localStorage.setItem("rt_last_sid", id); } catch (e) {}
+    const ok = await loadServerData(id);
+    if (!ok) { await loadServers(); S.sid = null; S.srv = null; renderAll(); toast("ไม่พบเซิร์ฟเวอร์นี้แล้ว"); return; }
+    S.cid = cid && S.channels.some(c => c.id === cid) ? cid : firstChannel();
+    subscribe(); renderAll();
+    if (S.cid) await loadMessages();
   }
 
-  async function loadMessages(){
-    const { data, error } = await sb.from("messages")
-      .select("id,content,created_at,user_id,profiles(username,avatar_url)")
-      .eq("room_id", S.roomId).order("created_at", { ascending:false }).limit(100);
-    if (error) return toast(error.message);
-    $("msgs").replaceChildren(); S.rendered.clear();
-    (data || []).reverse().forEach(m => { if (m.profiles) S.cache.set(m.user_id, m.profiles); addMsg(m, false); });
-    $("msgs").scrollTop = $("msgs").scrollHeight;
+  let rf;
+  function softRefresh(){
+    clearTimeout(rf);
+    rf = setTimeout(async () => {
+      if (!S.sid) return;
+      const was = S.sid;
+      const ok = await loadServerData(was);
+      if (S.sid !== was) return;
+      if (!ok) {
+        await loadServers(); unsub(); S.sid = null; S.srv = null; S.cid = null; S.msgs = [];
+        renderAll(); toast("คุณไม่ได้อยู่ในเซิร์ฟเวอร์นี้แล้ว");
+        if (S.servers[0]) selectServer(S.servers[0].id);
+        return;
+      }
+      if (S.cid && !S.channels.some(c => c.id === S.cid)) { S.cid = firstChannel(); S.msgs = []; if (S.cid) loadMessages(); }
+      renderAll();
+      if (S.redraw && S.setKey !== "overview") S.redraw();
+    }, 350);
+  }
+  async function refresh(){
+    const ok = await loadServerData(S.sid);
+    if (!ok) return softRefresh();
+    if (S.cid && !S.channels.some(c => c.id === S.cid)) { S.cid = firstChannel(); S.msgs = []; if (S.cid) loadMessages(); }
+    renderAll();
+    if (S.redraw) S.redraw();
   }
 
+  /* ================= เรียลไทม์ ================= */
+  function unsub(){ if (S.chan) { sb.removeChannel(S.chan); S.chan = null; } S.online = new Set(); }
   function subscribe(){
-    if (S.chan) sb.removeChannel(S.chan);
-    const rid = S.roomId;
-    S.chan = sb.channel("room-" + rid)
-      .on("postgres_changes", { event:"INSERT", schema:"public", table:"messages", filter:"room_id=eq." + rid }, async p => {
-        if (S.roomId !== rid) return;
-        await ensureProfile(p.new.user_id); addMsg(p.new, true);
-      })
-      .on("postgres_changes", { event:"DELETE", schema:"public", table:"messages" }, p => {
-        const el = document.querySelector('[data-id="' + p.old.id + '"]'); if (el) el.remove();
-      })
-      .subscribe();
+    unsub();
+    const sid = S.sid;
+    const ch = sb.channel("srv-" + sid, { config:{ presence:{ key:S.me.id } } });
+    ch.on("postgres_changes", { event:"INSERT", schema:"public", table:"server_messages", filter:"server_id=eq." + sid }, p => onMsg("INSERT", p.new));
+    ch.on("postgres_changes", { event:"UPDATE", schema:"public", table:"server_messages", filter:"server_id=eq." + sid }, p => onMsg("UPDATE", p.new));
+    ch.on("postgres_changes", { event:"DELETE", schema:"public", table:"server_messages" }, p => onMsg("DELETE", p.old));
+    for (const t of ["channels","roles","server_members","member_roles","stickers","emojis"]) {
+      for (const ev of ["INSERT","UPDATE"]) ch.on("postgres_changes", { event:ev, schema:"public", table:t, filter:"server_id=eq." + sid }, softRefresh);
+      ch.on("postgres_changes", { event:"DELETE", schema:"public", table:t }, softRefresh);
+    }
+    ch.on("postgres_changes", { event:"UPDATE", schema:"public", table:"servers", filter:"id=eq." + sid }, softRefresh);
+    ch.on("presence", { event:"sync" }, () => { S.online = new Set(Object.keys(ch.presenceState())); renderMembers(); });
+    ch.subscribe(st => { if (st === "SUBSCRIBED") ch.track({ t:Date.now() }); });
+    S.chan = ch;
+  }
+  async function onMsg(ev, m){
+    if (ev === "DELETE") {
+      const i = S.msgs.findIndex(x => x.id === m.id);
+      if (i >= 0) { S.msgs.splice(i, 1); renderMsgs(); }
+      return;
+    }
+    if (m.channel_id !== S.cid) {
+      if (ev === "INSERT" && m.user_id !== S.me.id) { S.unread.add(m.channel_id); renderChannels(); }
+      return;
+    }
+    await ensureProfiles([m.user_id]);
+    const i = S.msgs.findIndex(x => x.id === m.id);
+    if (i >= 0) Object.assign(S.msgs[i], m);
+    else { m._new = true; S.msgs.push(m); }
+    renderMsgs();
   }
 
-  $("composer").addEventListener("submit", async e => {
-    e.preventDefault();
-    const t = $("input").value.trim(); if (!t || !S.roomId) return;
-    $("input").value = "";
-    const { data, error } = await sb.from("messages").insert({ room_id:S.roomId, content:t }).select("id,content,created_at,user_id").single();
-    if (error) { $("input").value = t; return toast(error.message); }
-    addMsg(data, true);
-  });
+  /* ================= ข้อความ ================= */
+  const MCOLS = "id,content,created_at,edited_at,user_id,sticker_id,channel_id";
+  async function loadMessages(older){
+    const cid = S.cid; if (!cid) return;
+    let q = sb.from("server_messages").select(MCOLS).eq("channel_id", cid).order("created_at", { ascending:false }).limit(60);
+    if (older && S.msgs[0]) q = q.lt("created_at", S.msgs[0].created_at);
+    const { data, error } = await q;
+    if (error) return fail(error);
+    if (S.cid !== cid) return;
+    const rows = (data || []).reverse();
+    S.hasMore = (data || []).length === 60;
+    await ensureProfiles(rows.map(r => r.user_id));
+    S.msgs = older ? rows.concat(S.msgs) : rows;
+    renderMsgs(older ? "keep" : "bottom");
+  }
 
-  // กลับมาเปิดแอปแล้วดึงข้อความล่าสุดใหม่ (กันกรณีการเชื่อมต่อหลุดตอนอยู่เบื้องหลัง)
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && S.roomId && (S.myRole || isOwner())) loadMessages().then(subscribe);
-  });
+  function richText(text){
+    const out = [];
+    const parts = String(text).split(/(:[a-z0-9_]{2,30}:)/g);
+    for (const p of parts) {
+      const m = /^:([a-z0-9_]{2,30}):$/.exec(p);
+      const e = m && S.emojis.find(x => x.name === m[1]);
+      if (e) out.push(h("img",{class:"emo",src:e.url,alt:p,title:p}));
+      else if (p) out.push(p);
+    }
+    return out;
+  }
 
-  /* ---------- เมนูห้อง / สมาชิก ---------- */
-  $("menu").onclick = () => {
-    if (!S.room) return;
-    const creator = S.room.created_by === S.me.id;
-    const items = [];
-    if (S.myRole || isOwner()) items.push(h("button",{class:"btn ghost",type:"button",text:"ดูสมาชิก",onclick:() => { closeModal(); openMembers(); }}));
-    if (S.myRole) items.push(h("button",{class:"btn ghost",type:"button",text:"ออกจากห้อง",onclick:leaveRoom}));
-    if (creator || isOwner()) items.push(h("button",{class:"btn danger",type:"button",text:"ลบห้อง",onclick:deleteRoom}));
-    if (!items.length) items.push(h("p",{class:"empty",text:"เข้าร่วมห้องก่อนจึงจะใช้เมนูได้"}));
-    openModal(S.room.name, ...items);
-  };
-
-  async function openMembers(){
-    const { data, error } = await sb.from("room_members")
-      .select("user_id,room_role,profiles(username,avatar_url)").eq("room_id", S.roomId).order("joined_at");
-    if (error) return toast(error.message);
-    const canKick = S.myRole === "admin" || isOwner();
-    const rows = (data || []).map(m => {
-      const p = m.profiles || {};
-      return h("div",{class:"mrow"}, avatarEl(p, 34),
-        h("div",{class:"rt"}, h("b",{text:"@" + (p.username || "?")}), h("small",{text:m.room_role === "admin" ? "ผู้ดูแลห้อง" : "สมาชิก"})),
-        canKick && m.user_id !== S.me.id ? h("button",{class:"mini",type:"button",text:"เตะ",onclick: async () => {
-          if (!confirm("เตะ @" + p.username + " ออกจากห้อง?")) return;
-          const r = await sb.from("room_members").delete().eq("room_id", S.roomId).eq("user_id", m.user_id).select("user_id");
-          if (r.error || !r.data || !r.data.length) return toast("เตะไม่ได้");
-          openMembers();
-        }}) : null);
+  function renderMsgs(mode){
+    const box = $("msgs");
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+    const prevH = box.scrollHeight;
+    box.replaceChildren();
+    if (!S.cid) {
+      box.append(h("div",{class:"empty"}, S.srv ? "เซิร์ฟเวอร์นี้ยังไม่มีช่องข้อความ" : "ยังไม่ได้เลือกเซิร์ฟเวอร์"));
+      return;
+    }
+    if (S.hasMore) box.append(h("button",{class:"more",type:"button",text:"โหลดข้อความเก่ากว่านี้",onclick:() => loadMessages(true)}));
+    if (!S.msgs.length) box.append(h("div",{class:"empty"}, "ยังไม่มีข้อความในช่องนี้ เริ่มคุยได้เลย"));
+    let last = null;
+    S.msgs.forEach(m => {
+      const grouped = last && last.user_id === m.user_id && new Date(m.created_at) - new Date(last.created_at) < 5 * 60000;
+      last = m;
+      const own = m.user_id === S.me.id;
+      const p = profOf(m.user_id);
+      const tr = S.srv && memberOf(m.user_id) ? topRole(m.user_id) : null;
+      const stk = m.sticker_id ? S.stickers.find(s => s.id === m.sticker_id) : null;
+      let el;
+      const acts = [];
+      if (own && m.content) acts.push(h("button",{class:"ib",type:"button",text:"แก้ไข",onclick:e => { e.stopPropagation(); editMsg(m, el); }}));
+      if (own || has(P.MSG)) acts.push(h("button",{class:"ib",type:"button",text:"ลบ",onclick:async e => {
+        e.stopPropagation();
+        const r = await sb.from("server_messages").delete().eq("id", m.id).select("id");
+        if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+        S.msgs = S.msgs.filter(x => x.id !== m.id); renderMsgs();
+      }}));
+      const tx = h("div",{class:"tx"}, richText(m.content || ""), m.edited_at ? h("span",{class:"ed",text:"(แก้ไขแล้ว)"}) : null);
+      el = h("div",{class:"m" + (grouped ? "" : " first") + (m._new ? " nw" : ""),"data-id":m.id,onclick:() => el.classList.toggle("sel")},
+        grouped ? h("div",{class:"sp"}) : avatarEl(p, 38),
+        h("div",{class:"bd"},
+          grouped ? null : h("div",{class:"hd"},
+            h("b",{text:nameOf(m.user_id),style:tr ? "color:" + tr.color : ""}), h("small",{text:fmtTime(m.created_at)})),
+          m.content ? tx : null,
+          stk ? h("img",{class:"stk",src:stk.url,alt:stk.name,title:stk.name}) : (m.sticker_id ? h("div",{class:"tx",text:"[สติกเกอร์ที่ถูกลบแล้ว]"}) : null)),
+        acts.length ? h("div",{class:"acts"}, acts) : null);
+      delete m._new;
+      box.append(el);
     });
-    openModal("สมาชิก (" + rows.length + ")", h("div",{},...rows));
+    if (mode === "bottom" || (mode !== "keep" && near)) box.scrollTop = box.scrollHeight;
+    else if (mode === "keep") box.scrollTop = box.scrollHeight - prevH;
   }
 
-  async function leaveRoom(){
-    if (!confirm("ออกจากห้อง " + S.room.name + " ?")) return;
-    const r = await sb.from("room_members").delete().eq("room_id", S.roomId).eq("user_id", S.me.id).select("user_id");
+  function editMsg(m, el){
+    const tx = el.querySelector(".tx"); if (!tx) return;
+    const i = h("input",{class:"medit",value:m.content});
+    tx.replaceChildren(i); i.focus();
+    const done = () => renderMsgs();
+    i.addEventListener("click", e => e.stopPropagation());
+    i.addEventListener("keydown", async e => {
+      if (e.key === "Escape") return done();
+      if (e.key !== "Enter") return;
+      const v = i.value.trim();
+      if (!v || v === m.content) return done();
+      const r = await sb.from("server_messages").update({ content:v, edited_at:new Date().toISOString() }).eq("id", m.id).select(MCOLS).single();
+      if (r.error) { fail(r.error); return done(); }
+      Object.assign(m, r.data); done();
+    });
+  }
+
+  async function sendMsg(content, stickerId){
+    if (!S.cid) return false;
+    const { data, error } = await sb.from("server_messages")
+      .insert({ server_id:S.sid, channel_id:S.cid, content:content || "", sticker_id:stickerId || null })
+      .select(MCOLS).single();
+    if (error) { fail(error); return false; }
+    if (!S.msgs.some(x => x.id === data.id)) { data._new = true; S.msgs.push(data); }
+    renderMsgs("bottom");
+    return true;
+  }
+
+  /* ================= วาดหน้าจอ ================= */
+  function renderAll(){ renderRail(); renderChannels(); renderHeader(); renderComposer(); renderMembers(); if (!S.msgs.length || !S.cid) renderMsgs(); else renderMsgs(); applyView(); }
+  function applyView(){ $("app").dataset.view = S.view; }
+  function setView(v){ S.view = v; applyView(); }
+
+  function renderRail(){
+    const rail = $("rail"); rail.replaceChildren();
+    S.servers.forEach(s => {
+      const b = h("button",{class:"sb",type:"button",title:s.name,onclick:() => { if (s.id !== S.sid) selectServer(s.id); setView("list"); }}, iconEl(s));
+      rail.append(h("div",{class:"sbw" + (s.id === S.sid ? " on" : "")}, b));
+    });
+    rail.append(h("div",{class:"sbw"}, h("button",{class:"sb add",type:"button",title:"สร้างหรือเข้าร่วมเซิร์ฟเวอร์",text:"+",onclick:() => addServerDlg()})));
+  }
+
+  function bannerEl(st){
+    const box = h("div",{class:"bnr",style:"height:" + st.banner_height + "px"});
+    if (st.banner_url) { const img = h("img",{src:st.banner_url,alt:"",draggable:"false"}); applyBn(img, st); box.append(img); }
+    return box;
+  }
+  function applyBn(img, st){
+    const o = st.banner_x + "% " + st.banner_y + "%";
+    img.style.objectPosition = o; img.style.transformOrigin = o; img.style.transform = "scale(" + st.banner_zoom + ")";
+  }
+
+  function renderChannels(){
+    const box = $("chs"); box.replaceChildren();
+    if (!S.srv) {
+      box.append(h("div",{class:"empty"}, "ยังไม่ได้เลือกเซิร์ฟเวอร์"),
+        h("div",{style:"padding:0 16px"}, h("button",{class:"btn pri block",type:"button",text:"สร้างหรือเข้าร่วมเซิร์ฟเวอร์",onclick:() => addServerDlg()})),
+        h("div",{style:"flex:1"}), meBar());
+      return;
+    }
+    if (S.srv.banner_url) box.append(bannerEl(S.srv));
+    const head = h("button",{class:"sh",type:"button"}, h("b",{text:S.srv.name}), h("i",{text:"▾"}));
+    head.onclick = () => serverMenu(head);
+    box.append(head);
+
+    const list = h("div",{class:"chl"});
+    const cats = S.channels.filter(c => c.type === "category").sort(byPos);
+    const chBtn = c => h("button",{class:"ch" + (c.id === S.cid ? " on" : "") + (S.unread.has(c.id) ? " un" : ""),type:"button",
+      onclick:() => openChannel(c.id)}, h("span",{class:"h",text:"#"}), h("span",{class:"n",text:c.name}), S.unread.has(c.id) ? h("span",{class:"dot"}) : null);
+    S.channels.filter(c => c.type === "text" && !c.parent_id).sort(byPos).forEach(c => list.append(chBtn(c)));
+    cats.forEach(k => {
+      const cl = S.collapsed.has(k.id);
+      const row = h("button",{class:"cat" + (cl ? " cl" : ""),type:"button",onclick:() => { cl ? S.collapsed.delete(k.id) : S.collapsed.add(k.id); renderChannels(); }},
+        h("span",{class:"ar",text:"▼"}), h("span",{class:"n",text:k.name}));
+      list.append(row);
+      if (!cl) S.channels.filter(c => c.parent_id === k.id && c.type === "text").sort(byPos).forEach(c => list.append(chBtn(c)));
+    });
+    if (!S.channels.length) list.append(h("div",{class:"empty"}, "ยังไม่มีช่อง"));
+    box.append(list, meBar());
+  }
+  function meBar(){
+    return h("div",{class:"me"}, avatarEl(S.profile, 34),
+      h("div",{class:"t"}, h("b",{text:nameOf(S.me.id) === "ไม่ทราบชื่อ" ? "@" + S.profile.username : nameOf(S.me.id)}), h("small",{text:"@" + S.profile.username})),
+      h("button",{class:"ib",type:"button",text:"สลับบัญชี",onclick:async () => {
+        if (await ask("ออกจากระบบแล้วไปเลือกบัญชีที่ magicRT?", "ไปต่อ")) { await sb.auth.signOut({ scope:"local" }); goLogin(); }
+      }}));
+  }
+
+  function openChannel(id){
+    S.cid = id; S.unread.delete(id); S.msgs = []; S.hasMore = false; S.picker = false;
+    renderChannels(); renderHeader(); renderComposer(); renderMsgs();
+    setView("chat"); loadMessages();
+  }
+
+  function renderHeader(){
+    const mh = $("mh"); mh.replaceChildren();
+    const ch = S.channels.find(c => c.id === S.cid);
+    mh.append(
+      h("button",{class:"ib only-m",type:"button",text:"‹",onclick:() => setView("list")}),
+      h("div",{class:"t"}, S.srv ? [h("b",{text:ch ? "# " + ch.name : S.srv.name}), ch && ch.topic ? h("small",{text:ch.topic}) : null] : h("b",{text:"RT Superchat"})),
+      S.srv ? h("button",{class:"ib" + ($("app").dataset.mem === "1" ? " on" : ""),type:"button",text:"สมาชิก",onclick:() => {
+        if (innerWidth <= 900) setView("members");
+        else { $("app").dataset.mem = $("app").dataset.mem === "1" ? "0" : "1"; renderHeader(); }
+      }}) : null);
+  }
+
+  /* ---------- ช่องพิมพ์ + ตัวเลือกอีโมจิ/สติกเกอร์ ---------- */
+  const UNI = ["😀","😂","🥹","😍","😎","🤔","😭","😡","👍","👎","🙏","👏","🔥","❤️","💔","🎉","✨","💀","👀","🤝","💪","🍻","🎮","☕","🌙","⭐","✅","❌","⚠️","💯"];
+  function renderComposer(){
+    const c = $("cmp"); c.replaceChildren();
+    if (!S.cid) { c.style.display = "none"; return; }
+    c.style.display = "";
+    const can = has(P.SEND);
+    const inp = h("input",{id:"mi",type:"text",maxlength:"2000",autocomplete:"off",placeholder:can ? "ส่งข้อความถึงช่องนี้" : "คุณไม่มีสิทธิ์ส่งข้อความที่นี่",disabled:!can});
+    const go = async () => { const v = inp.value.trim(); if (!v) return; inp.value = ""; if (!(await sendMsg(v))) inp.value = v; };
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go(); } });
+    c.append(h("div",{class:"cmpbox"}, inp,
+      h("button",{class:"ib" + (S.picker ? " on" : ""),type:"button",text:"อีโมจิ",disabled:!can,onclick:() => { S.picker = !S.picker; renderComposer(); }}),
+      h("button",{class:"btn pri sm",type:"button",text:"ส่ง",disabled:!can,onclick:go})));
+    if (S.picker && can) c.append(picker(inp));
+  }
+  function picker(inp){
+    let tab = S.stickers.length || S.emojis.length ? "emo" : "emo";
+    const body = h("div",{class:"grid"});
+    const tabs = h("div",{class:"tabs"});
+    const draw = () => {
+      tabs.replaceChildren(
+        h("button",{class:tab === "emo" ? "on" : "",type:"button",text:"อีโมจิ",onclick:() => { tab = "emo"; draw(); }}),
+        h("button",{class:tab === "stk" ? "on" : "",type:"button",text:"สติกเกอร์",onclick:() => { tab = "stk"; draw(); }}));
+      body.replaceChildren(); body.className = "grid" + (tab === "stk" ? " st" : "");
+      if (tab === "emo") {
+        if (S.emojis.length) {
+          body.append(h("div",{class:"lab",text:"ของเซิร์ฟเวอร์นี้"}));
+          S.emojis.forEach(e => body.append(h("button",{type:"button",title:":" + e.name + ":",onclick:() => { inp.value += ":" + e.name + ": "; inp.focus(); }}, h("img",{src:e.url,alt:e.name}))));
+          body.append(h("div",{class:"lab",text:"ทั่วไป"}));
+        }
+        UNI.forEach(u => body.append(h("button",{type:"button",text:u,onclick:() => { inp.value += u; inp.focus(); }})));
+      } else {
+        if (!S.stickers.length) body.append(h("div",{class:"lab",text:"เซิร์ฟเวอร์นี้ยังไม่มีสติกเกอร์"}));
+        S.stickers.forEach(s => body.append(h("button",{type:"button",title:s.name,onclick:async () => {
+          if (!has(P.STICKER)) return toast("คุณไม่มีสิทธิ์ใช้สติกเกอร์");
+          if (await sendMsg("", s.id)) { S.picker = false; renderComposer(); }
+        }}, h("img",{src:s.url,alt:s.name}))));
+      }
+    };
+    draw();
+    return h("div",{class:"picker"}, tabs, body);
+  }
+
+  /* ---------- รายชื่อสมาชิก ---------- */
+  function renderMembers(){
+    const box = $("mem"); box.replaceChildren();
+    if (!S.srv) return;
+    box.append(h("div",{class:"top"}, h("button",{class:"ib only-m",type:"button",text:"‹",onclick:() => setView("chat")}), h("b",{text:"สมาชิก · " + S.members.length})));
+    const list = h("div",{class:"meml"});
+    const row = m => {
+      const tr = topRole(m.user_id), on = S.online.has(m.user_id) || m.user_id === S.me.id;
+      return h("button",{class:"mb" + (on ? "" : " off"),type:"button",onclick:() => memberDlg(m.user_id)},
+        avatarEl(m.profiles, 32, on), h("span",{class:"n",text:nameOf(m.user_id),style:tr ? "color:" + tr.color : ""}));
+    };
+    const used = new Set();
+    const hoists = S.roles.filter(r => r.hoist && !r.is_everyone).sort((a,b) => b.position - a.position);
+    hoists.forEach(r => {
+      const ms = S.members.filter(m => !used.has(m.user_id) && topHoist(m.user_id) && topHoist(m.user_id).id === r.id);
+      if (!ms.length) return;
+      ms.forEach(m => used.add(m.user_id));
+      list.append(h("div",{class:"grp",text:r.name + " · " + ms.length}), ...ms.map(row));
+    });
+    const rest = S.members.filter(m => !used.has(m.user_id));
+    const isOn = m => S.online.has(m.user_id) || m.user_id === S.me.id;
+    const on = rest.filter(isOn), off = rest.filter(m => !isOn(m));
+    if (on.length) list.append(h("div",{class:"grp",text:"ออนไลน์ · " + on.length}), ...on.map(row));
+    if (off.length) list.append(h("div",{class:"grp",text:"ออฟไลน์ · " + off.length}), ...off.map(row));
+    box.append(list);
+  }
+
+  /* ================= เมนูเซิร์ฟเวอร์ ================= */
+  function serverMenu(anchor){
+    const it = [];
+    if (has(P.INVITE)) it.push({ t:"เชิญคนเข้าเซิร์ฟเวอร์", f:() => inviteDlg() });
+    if (anyManage()) it.push({ t:"ตั้งค่าเซิร์ฟเวอร์", f:() => openSettings() });
+    if (has(P.CHAN)) { it.push({ t:"สร้างช่อง", f:() => channelDlg(null, "text") }); it.push({ t:"สร้างหมวดหมู่", f:() => channelDlg(null, "category") }); }
+    if (it.length) it.push("-");
+    it.push({ t:"แก้ไขโปรไฟล์ในเซิร์ฟเวอร์นี้", f:() => nickDlg() });
+    if (!isOwner()) it.push({ t:"ออกจากเซิร์ฟเวอร์", dn:true, f:leaveServer });
+    popMenu(anchor, it);
+  }
+  async function leaveServer(){
+    if (!(await ask("ออกจาก " + S.srv.name + " ?", "ออก", true))) return;
+    const r = await sb.from("server_members").delete().eq("server_id", S.sid).eq("user_id", S.me.id).select("user_id");
     if (r.error || !r.data || !r.data.length) return toast("ออกไม่ได้");
-    closeModal(); await loadMine(); $("back").onclick(); renderList();
+    afterRemoved();
+  }
+  async function afterRemoved(){
+    unsub(); S.sid = null; S.srv = null; S.cid = null; S.msgs = []; setView("list");
+    await loadServers();
+    if (S.servers[0]) await selectServer(S.servers[0].id); else renderAll();
+  }
+  function nickDlg(){
+    const m = memberOf(S.me.id);
+    const i = h("input",{class:"inp",maxlength:"32",value:(m && m.nickname) || "",placeholder:S.profile.username});
+    const body = h("div",{class:"db"}, fld("ชื่อเล่นในเซิร์ฟเวอร์นี้", i, "ว่างไว้เพื่อใช้ชื่อผู้ใช้ปกติ"),
+      h("div",{class:"row end"}, h("button",{class:"btn pri",type:"button",text:"บันทึก",onclick:async () => {
+        const v = i.value.trim() || null;
+        const r = await sb.from("server_members").update({ nickname:v }).eq("server_id", S.sid).eq("user_id", S.me.id);
+        if (r.error) return fail(r.error);
+        d.close(); refresh();
+      }})));
+    const d = dlg("โปรไฟล์ในเซิร์ฟเวอร์", body);
   }
 
-  async function deleteRoom(){
-    if (!confirm("ลบห้อง " + S.room.name + " และข้อความทั้งหมด? ย้อนกลับไม่ได้")) return;
-    const r = await sb.from("rooms").delete().eq("id", S.roomId).select("id");
-    if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้ (ไม่มีสิทธิ์)");
-    closeModal(); await loadMine(); await loadAll(); $("back").onclick(); renderList();
+  /* ================= สมาชิก (การ์ด) ================= */
+  function memberDlg(uid){
+    const m = memberOf(uid); if (!m) return;
+    const body = h("div",{class:"db"});
+    const draw = () => {
+      body.replaceChildren();
+      const rs = rolesOf(uid).filter(r => !r.is_everyone);
+      body.append(
+        h("div",{class:"row",style:"margin-bottom:14px"}, avatarEl(m.profiles, 56),
+          h("div",{}, h("b",{text:nameOf(uid)}), h("div",{style:"color:var(--mut);font-size:13px",text:"@" + ((m.profiles && m.profiles.username) || "?") + " · เข้าร่วม " + fmtDate(m.joined_at)}))),
+        h("div",{class:"grp",style:"padding:0 0 6px",text:S.srv.owner_id === uid ? "เจ้าของเซิร์ฟเวอร์" : "บทบาท"}),
+        h("div",{class:"chips",style:"margin-bottom:14px"}, rs.length ? rs.map(r => h("span",{class:"chip"}, h("i",{style:"background:" + r.color}), r.name)) : h("span",{style:"color:var(--mut)",text:"ไม่มีบทบาทเสริม"})));
+      if (has(P.ROLES) && canActOn(uid) || (has(P.ROLES) && uid === S.me.id && false)) {
+        const as = assignable();
+        if (as.length) {
+          body.append(h("div",{class:"grp",style:"padding:0 0 6px",text:"มอบ / ถอนบทบาท"}));
+          as.forEach(r => {
+            const on = (S.mroles.get(uid) || new Set()).has(r.id);
+            body.append(h("div",{class:"perm"}, h("span",{class:"chip"}, h("i",{style:"background:" + r.color}), r.name), h("div",{class:"t"}),
+              sw(on, async v => {
+                const q = v ? sb.from("member_roles").insert({ server_id:S.sid, user_id:uid, role_id:r.id })
+                            : sb.from("member_roles").delete().eq("server_id", S.sid).eq("user_id", uid).eq("role_id", r.id);
+                const res = await q;
+                if (res.error) { fail(res.error); return draw(); }
+                if (!S.mroles.has(uid)) S.mroles.set(uid, new Set());
+                v ? S.mroles.get(uid).add(r.id) : S.mroles.get(uid).delete(r.id);
+                renderMembers();
+              })));
+          });
+        }
+      }
+      const acts = [];
+      if (uid === S.me.id) acts.push(h("button",{class:"btn",type:"button",text:"แก้ชื่อเล่น",onclick:() => { d.close(); nickDlg(); }}));
+      if (has(P.KICK) && canActOn(uid)) acts.push(h("button",{class:"btn",type:"button",text:"เตะออก",onclick:async () => {
+        if (!(await ask("เตะ " + nameOf(uid) + " ออกจากเซิร์ฟเวอร์?", "เตะ", true))) return;
+        const r = await sb.from("server_members").delete().eq("server_id", S.sid).eq("user_id", uid).select("user_id");
+        if (r.error || !r.data || !r.data.length) return toast("เตะไม่ได้");
+        d.close(); refresh();
+      }}));
+      if (has(P.BAN) && canActOn(uid)) acts.push(h("button",{class:"btn dn",type:"button",text:"แบน",onclick:() => banDlg(uid, d)}));
+      if (acts.length) body.append(h("div",{class:"row",style:"margin-top:16px;flex-wrap:wrap"}, acts));
+    };
+    const d = dlg("สมาชิก", body);
+    draw();
+  }
+  function banDlg(uid, parent){
+    const i = h("input",{class:"inp",maxlength:"200",placeholder:"เหตุผล (ไม่บังคับ)"});
+    const body = h("div",{class:"db"}, fld("เหตุผลในการแบน " + nameOf(uid), i),
+      h("div",{class:"row end"}, h("button",{class:"btn",type:"button",text:"ยกเลิก",onclick:() => d.close()}),
+        h("button",{class:"btn dn",type:"button",text:"แบน",onclick:async () => {
+          const r = await sb.from("bans").insert({ server_id:S.sid, user_id:uid, reason:i.value.trim() || null });
+          if (r.error) return fail(r.error);
+          d.close(); if (parent) parent.close(); refresh(); toast("แบนแล้ว");
+        }})));
+    const d = dlg("แบนสมาชิก", body);
   }
 
-  boot();
+  /* ================= เซิร์ฟเวอร์ใหม่ / เทมเพลต ================= */
+  const MOD = 3854;
+  const TPL = [
+    { id:"blank", name:"เริ่มจากศูนย์", desc:"ช่องทั่วไปช่องเดียว ปรับเองทั้งหมด",
+      data:{ categories:[{ name:"ช่องข้อความ", channels:[{ name:"ทั่วไป" }] }] } },
+    { id:"friends", name:"กลุ่มเพื่อน", desc:"คุยเล่น แชร์รูป ส่งมีม",
+      data:{ roles:[{ name:"เพื่อนสนิท", color:"#c9a66b", permissions:1030 }],
+        categories:[{ name:"ข้อความ", channels:[{ name:"ทั่วไป" },{ name:"รูปภาพ" },{ name:"มีม" }] }] } },
+    { id:"game", name:"เกม", desc:"ประกาศ หาทีม โชว์ผลงาน ซื้อขาย",
+      data:{ roles:[{ name:"ตัวท็อป", color:"#d0a85c", permissions:1030, hoist:true },{ name:"ผู้ดูแล", color:"#6aa7c9", permissions:MOD, hoist:true }],
+        categories:[
+          { name:"ข้อมูล", channels:[{ name:"กฎ" },{ name:"ประกาศ" }] },
+          { name:"เกม", channels:[{ name:"แชทเกม" },{ name:"หาทีม" },{ name:"โชว์ผลงาน" }] },
+          { name:"ซื้อขาย", channels:[{ name:"ตลาด" }] }] } },
+    { id:"community", name:"ชุมชน", desc:"ต้อนรับ กฎ ประกาศ แนะนำตัว ช่วยเหลือ",
+      data:{ roles:[{ name:"สมาชิกประจำ", color:"#9a8fd0", permissions:1030 },{ name:"ผู้ช่วย", color:"#6fb59a", permissions:MOD, hoist:true },{ name:"แอดมิน", color:"#d07a7c", permissions:4096, hoist:true }],
+        categories:[
+          { name:"เริ่มต้น", channels:[{ name:"ยินดีต้อนรับ" },{ name:"กฎ" },{ name:"ประกาศ" }] },
+          { name:"พูดคุย", channels:[{ name:"ทั่วไป" },{ name:"แนะนำตัว" },{ name:"ช่วยเหลือ" }] }] } },
+    { id:"study", name:"เรียน / ติวหนังสือ", desc:"ถามตอบ สรุปบทเรียน แชร์ลิงก์",
+      data:{ roles:[{ name:"ติวเตอร์", color:"#7aa89a", permissions:MOD, hoist:true }],
+        categories:[
+          { name:"ข่าวสาร", channels:[{ name:"ประกาศ" }] },
+          { name:"เรียน", channels:[{ name:"ถามตอบ" },{ name:"สรุปบทเรียน" },{ name:"ลิงก์และไฟล์" }] }] } },
+    { id:"shop", name:"ร้านค้า", desc:"ประกาศ รีวิว สั่งของ สอบถาม",
+      data:{ roles:[{ name:"ลูกค้าประจำ", color:"#c9a66b", permissions:1030 },{ name:"แอดมินร้าน", color:"#6aa7c9", permissions:MOD, hoist:true }],
+        categories:[
+          { name:"ร้านค้า", channels:[{ name:"ประกาศ" },{ name:"รีวิว" }] },
+          { name:"บริการ", channels:[{ name:"สั่งของ" },{ name:"สอบถาม" }] }] } },
+    { id:"creative", name:"งานสร้างสรรค์", desc:"โชว์ผลงาน ขอคอมเมนต์ รับงาน",
+      data:{ roles:[{ name:"ศิลปิน", color:"#b08fc9", permissions:1030, hoist:true }],
+        categories:[{ name:"ผลงาน", channels:[{ name:"โชว์ผลงาน" },{ name:"ขอคอมเมนต์" },{ name:"รับงาน" }] },
+                    { name:"คุยกัน", channels:[{ name:"ทั่วไป" }] }] } }
+  ];
+
+  function addServerDlg(){
+    let tab = "create", tpl = TPL[0];
+    const body = h("div",{class:"db"});
+    const draw = () => {
+      body.replaceChildren();
+      body.append(h("div",{class:"seg"},
+        h("button",{class:tab === "create" ? "on" : "",type:"button",text:"สร้างเซิร์ฟเวอร์",onclick:() => { tab = "create"; draw(); }}),
+        h("button",{class:tab === "join" ? "on" : "",type:"button",text:"เข้าร่วมด้วยลิงก์",onclick:() => { tab = "join"; draw(); }})));
+      if (tab === "create") {
+        const name = h("input",{class:"inp",maxlength:"60",placeholder:"ชื่อเซิร์ฟเวอร์ของฉัน"});
+        body.append(h("div",{class:"grp",style:"padding:0 0 8px",text:"เลือกเทมเพลต (ใช้ฟรี แก้ทีหลังได้ทั้งหมด)"}),
+          h("div",{class:"tpl"}, TPL.map(t => h("button",{class:t === tpl ? "on" : "",type:"button",onclick:() => { tpl = t; name.dataset.keep = name.value; draw(); name.value = name.dataset.keep || ""; }},
+            h("b",{text:t.name}), h("small",{text:t.desc})))),
+          fld("ชื่อเซิร์ฟเวอร์", name),
+          h("div",{class:"row end"}, h("button",{class:"btn pri",type:"button",text:"สร้าง",onclick:async e => {
+            const n = name.value.trim();
+            if (n.length < 2) return toast("ชื่อต้องมีอย่างน้อย 2 ตัวอักษร");
+            e.target.disabled = true;
+            const r = await sb.rpc("create_server", { p_name:n, p_template:tpl.data });
+            e.target.disabled = false;
+            if (r.error) return fail(r.error);
+            d.close(); await loadServers(); await selectServer(r.data); setView("list"); toast("สร้างเซิร์ฟเวอร์แล้ว");
+          }})));
+      } else {
+        const code = h("input",{class:"inp",placeholder:"วางลิงก์เชิญหรือโค้ด"});
+        body.append(fld("ลิงก์เชิญ", code, "เช่น " + inviteUrl("abc123")),
+          h("div",{class:"row end"}, h("button",{class:"btn pri",type:"button",text:"ต่อไป",onclick:() => {
+            const c = parseInvite(code.value); if (!c) return toast("ใส่ลิงก์หรือโค้ดเชิญก่อน");
+            d.close(); showInvite(c);
+          }})));
+      }
+    };
+    const d = dlg("เซิร์ฟเวอร์", body);
+    draw();
+  }
+  function parseInvite(v){
+    v = (v || "").trim(); if (!v) return "";
+    const m = /[?&]invite=([A-Za-z0-9]+)/.exec(v);
+    return m ? m[1] : v.replace(/[^A-Za-z0-9]/g, "");
+  }
+
+  async function showInvite(code){
+    const clean = () => { const u = new URL(location.href); u.searchParams.delete("invite"); history.replaceState(null, "", u.pathname + u.search); };
+    const { data, error } = await sb.rpc("invite_preview", { p_code:code });
+    if (error) { clean(); return fail(error); }
+    const body = h("div",{class:"db"});
+    const d = dlg("คำเชิญเข้าเซิร์ฟเวอร์", body, { onclose:clean });
+    if (!data || !data.valid) {
+      body.append(h("p",{text:(data && data.reason) || "ลิงก์เชิญไม่ถูกต้อง"}), h("div",{class:"row end"}, h("button",{class:"btn",type:"button",text:"ปิด",onclick:() => d.close()})));
+      return;
+    }
+    const b = bannerEl(data); b.style.borderRadius = "10px"; if (!data.banner_url) b.style.height = "70px";
+    body.append(b,
+      h("div",{class:"row",style:"margin:14px 0"}, iconEl({ name:data.name, icon_url:data.icon_url }, "sb"),
+        h("div",{}, h("b",{text:data.name}), h("div",{style:"color:var(--mut);font-size:13px",text:data.member_count + " สมาชิก"}))),
+      data.description ? h("p",{style:"color:var(--mut)",text:data.description}) : null,
+      data.paused && !data.is_member ? h("p",{style:"color:var(--dn)",text:"เซิร์ฟเวอร์นี้ปิดรับคำเชิญชั่วคราว"}) : null,
+      h("div",{class:"row end"}, h("button",{class:"btn",type:"button",text:"ยกเลิก",onclick:() => d.close()}),
+        h("button",{class:"btn pri",type:"button",text:data.is_member ? "เปิดเซิร์ฟเวอร์" : "เข้าร่วม",disabled:data.paused && !data.is_member,onclick:async e => {
+          e.target.disabled = true;
+          const r = await sb.rpc("join_by_invite", { p_code:code });
+          if (r.error) { e.target.disabled = false; return fail(r.error); }
+          d.close(); await loadServers(); await selectServer(r.data); setView("list");
+          if (!data.is_member) toast("เข้าร่วมแล้ว");
+        }})));
+  }
+
+  /* ================= คำเชิญ / การ์ด QR ================= */
+  function inviteDlg(){
+    let days = 30;
+    const body = h("div",{class:"db"});
+    const draw = () => {
+      body.replaceChildren(
+        h("p",{style:"color:var(--mut)",text:"สร้างลิงก์ให้เพื่อนเข้าร่วม " + S.srv.name}),
+        h("div",{class:"seg"},
+          h("button",{class:days === 30 ? "on" : "",type:"button",text:"30 วัน",onclick:() => { days = 30; draw(); }}),
+          h("button",{class:days === 0 ? "on" : "",type:"button",text:"ถาวร",onclick:() => { days = 0; draw(); }})),
+        h("button",{class:"btn pri block",type:"button",text:"สร้างลิงก์เชิญ",onclick:async e => {
+          e.target.disabled = true;
+          const inv = await createInvite(days); e.target.disabled = false;
+          if (inv) showInviteLink(inv, body, draw);
+        }}));
+    };
+    const d = dlg("เชิญคนเข้าเซิร์ฟเวอร์", body);
+    draw();
+  }
+  async function createInvite(days){
+    if (S.srv.invites_paused) { toast("ตอนนี้ปิดรับคำเชิญชั่วคราวอยู่ (เปิดได้ในหน้าตั้งค่า > ความปลอดภัย)"); }
+    const exp = days ? new Date(Date.now() + days * 864e5).toISOString() : null;
+    const { data, error } = await sb.from("invites").insert({ server_id:S.sid, expires_at:exp }).select("*").single();
+    if (error) { fail(error); return null; }
+    return data;
+  }
+  function showInviteLink(inv, body, back){
+    const url = inviteUrl(inv.code);
+    body.replaceChildren(
+      h("p",{style:"color:var(--mut)",text:inv.expires_at ? "หมดอายุ " + fmtDate(inv.expires_at) : "ลิงก์ถาวร ไม่มีวันหมดอายุ"}),
+      h("div",{class:"lk"}, h("input",{class:"inp",value:url}), h("button",{class:"btn",type:"button",text:"คัดลอก",onclick:() => copyText(url)})),
+      h("div",{class:"row",style:"margin-top:12px;flex-wrap:wrap"},
+        h("button",{class:"btn pri",type:"button",text:"สร้างการ์ดเชิญ (QR)",onclick:() => cardDlg(inv)}),
+        h("button",{class:"btn line",type:"button",text:"กลับ",onclick:back})));
+  }
+
+  const loadImgCors = url => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  function drawCover(x, im, dx, dy, dw, dh, px, py, zoom){
+    const k = Math.max(dw / im.width, dh / im.height) * (zoom || 1), w = im.width * k, hh = im.height * k;
+    x.drawImage(im, dx + (dw - w) * px / 100, dy + (dh - hh) * py / 100, w, hh);
+  }
+  function fitText(x, t, maxW){
+    if (x.measureText(t).width <= maxW) return t;
+    while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t + "…";
+  }
+  async function drawCard(inv){
+    const W = 1000, H = 560, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"), s = S.srv, url = inviteUrl(inv.code), BH = 200;
+    const FONT = '"Noto Sans Thai","Segoe UI",system-ui,sans-serif';
+    x.fillStyle = "#1a1c1f"; x.fillRect(0, 0, W, H);
+    x.save(); x.beginPath(); x.rect(0, 0, W, BH); x.clip();
+    x.fillStyle = "#2a2e34"; x.fillRect(0, 0, W, BH);
+    if (s.banner_url) { try { drawCover(x, await loadImgCors(s.banner_url), 0, 0, W, BH, s.banner_x, s.banner_y, s.banner_zoom); } catch (e) {} }
+    x.restore();
+    // ไอคอน
+    const cx = 120, cy = BH, R = 64;
+    x.fillStyle = "#1a1c1f"; x.beginPath(); x.arc(cx, cy, R + 8, 0, Math.PI * 2); x.fill();
+    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.clip();
+    x.fillStyle = "#6a9688"; x.fillRect(cx - R, cy - R, R * 2, R * 2);
+    let drew = false;
+    if (s.icon_url) { try { drawCover(x, await loadImgCors(s.icon_url), cx - R, cy - R, R * 2, R * 2, 50, 50, 1); drew = true; } catch (e) {} }
+    if (!drew) { x.fillStyle = "#0f1413"; x.font = "700 64px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(s.name[0].toUpperCase(), cx, cy + 4); }
+    x.restore();
+    x.textAlign = "left"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#8b919b"; x.font = "400 22px " + FONT; x.fillText("คุณได้รับเชิญเข้าร่วมเซิร์ฟเวอร์", 60, 310);
+    x.fillStyle = "#e4e6ea"; x.font = "700 46px " + FONT; x.fillText(fitText(x, s.name, 600), 60, 368);
+    x.fillStyle = "#b9bec6"; x.font = "400 24px " + FONT; x.fillText("สมาชิก " + S.members.length + " คน", 60, 410);
+    if (s.description) { x.fillStyle = "#8b919b"; x.font = "400 22px " + FONT; x.fillText(fitText(x, s.description, 590), 60, 450); }
+    x.fillStyle = "#8b919b"; x.font = "400 20px " + FONT;
+    x.fillText(inv.expires_at ? "ลิงก์หมดอายุ " + fmtDate(inv.expires_at) : "ลิงก์ถาวร", 60, 515);
+    // QR
+    const qx = W - 60 - 240, qy = 270;
+    x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect ? x.roundRect(qx, qy, 240, 240, 16) : x.rect(qx, qy, 240, 240); x.fill();
+    if (window.qrcode) {
+      const qr = window.qrcode(0, "M"); qr.addData(url); qr.make();
+      const n = qr.getModuleCount(), pad = 14, cell = (240 - pad * 2) / n;
+      x.fillStyle = "#111111";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect(qx + pad + k * cell, qy + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+    } else {
+      x.fillStyle = "#333"; x.font = "400 20px " + FONT; x.textAlign = "center"; x.fillText("สร้าง QR ไม่ได้", qx + 120, qy + 124); x.textAlign = "left";
+    }
+    x.fillStyle = "#8b919b"; x.font = "400 20px " + FONT; x.textAlign = "center"; x.fillText("สแกนเพื่อเข้าร่วม · " + inv.code, qx + 120, 540); x.textAlign = "left";
+    x.fillStyle = "#ffffffcc"; x.font = "700 22px " + FONT; x.textAlign = "right"; x.fillText("RT Superchat", W - 40, 40); x.textAlign = "left";
+    return c;
+  }
+  async function cardDlg(inv){
+    const body = h("div",{class:"db"}, h("p",{style:"color:var(--mut)",text:"กำลังสร้างการ์ด..."}));
+    const d = dlg("การ์ดเชิญ", body);
+    if (!window.qrcode) toast("โหลดตัวสร้าง QR ไม่สำเร็จ การ์ดจะไม่มี QR");
+    let c;
+    try { c = await drawCard(inv); } catch (e) { body.replaceChildren(h("p",{text:"สร้างการ์ดไม่สำเร็จ"})); return; }
+    const blob = await toBlob(c, "image/png");
+    const url = URL.createObjectURL(blob);
+    const file = new File([blob], "invite-" + inv.code + ".png", { type:"image/png" });
+    body.replaceChildren(
+      h("img",{class:"cardimg",src:url,alt:"การ์ดเชิญ"}),
+      h("div",{class:"row",style:"flex-wrap:wrap"},
+        h("a",{class:"btn pri",href:url,download:file.name,text:"บันทึกรูป"}),
+        navigator.canShare && navigator.canShare({ files:[file] }) ?
+          h("button",{class:"btn",type:"button",text:"แชร์",onclick:() => navigator.share({ files:[file], text:"เชิญเข้า " + S.srv.name + " " + inviteUrl(inv.code) }).catch(() => {})}) : null,
+        h("button",{class:"btn",type:"button",text:"คัดลอกลิงก์",onclick:() => copyText(inviteUrl(inv.code))})));
+  }
+
+  /* ================= ช่อง ================= */
+  function channelDlg(ch, type){
+    type = ch ? ch.type : type;
+    const isCat = type === "category";
+    const name = h("input",{class:"inp",maxlength:"50",value:ch ? ch.name : "",placeholder:isCat ? "ชื่อหมวดหมู่" : "ชื่อช่อง"});
+    const topic = h("input",{class:"inp",maxlength:"200",value:(ch && ch.topic) || "",placeholder:"หัวข้อของช่อง (ไม่บังคับ)"});
+    const parent = h("select",{class:"inp"}, h("option",{value:"",text:"(ไม่อยู่ในหมวดหมู่)"}),
+      S.channels.filter(c => c.type === "category").sort(byPos).map(c => h("option",{value:c.id,text:c.name,selected:ch && ch.parent_id === c.id})));
+    const body = h("div",{class:"db"}, fld(isCat ? "ชื่อหมวดหมู่" : "ชื่อช่อง", name),
+      isCat ? null : fld("หัวข้อ", topic), isCat ? null : fld("หมวดหมู่", parent),
+      h("div",{class:"row end"}, h("button",{class:"btn",type:"button",text:"ยกเลิก",onclick:() => d.close()}),
+        h("button",{class:"btn pri",type:"button",text:ch ? "บันทึก" : "สร้าง",onclick:async e => {
+          const n = name.value.trim(); if (!n) return toast("ใส่ชื่อก่อน");
+          e.target.disabled = true;
+          const pid = isCat ? null : (parent.value || null);
+          let r;
+          if (ch) r = await sb.from("channels").update(isCat ? { name:n } : { name:n, topic:topic.value.trim() || null, parent_id:pid }).eq("id", ch.id);
+          else {
+            const sibs = S.channels.filter(c => c.type === type && (isCat || c.parent_id === pid));
+            const pos = sibs.reduce((m, c) => Math.max(m, c.position), 0) + 1;
+            r = await sb.from("channels").insert({ server_id:S.sid, type, name:n, topic:isCat ? null : (topic.value.trim() || null), parent_id:pid, position:pos });
+          }
+          e.target.disabled = false;
+          if (r.error) return fail(r.error);
+          d.close(); await refresh();
+        }})));
+    const d = dlg(ch ? "แก้ไข" + (isCat ? "หมวดหมู่" : "ช่อง") : (isCat ? "สร้างหมวดหมู่" : "สร้างช่อง"), body);
+    name.focus();
+  }
+  async function moveCh(ch, dir){
+    const sibs = S.channels.filter(c => c.type === ch.type && (ch.type === "category" || c.parent_id === ch.parent_id)).sort(byPos);
+    const i = sibs.findIndex(c => c.id === ch.id), j = i + dir;
+    if (j < 0 || j >= sibs.length) return;
+    [sibs[i], sibs[j]] = [sibs[j], sibs[i]];
+    const res = await Promise.all(sibs.map((c, k) => c.position !== k + 1 ? sb.from("channels").update({ position:k + 1 }).eq("id", c.id) : null));
+    const bad = res.find(r => r && r.error); if (bad) return fail(bad.error);
+    await refresh();
+  }
+  async function deleteCh(ch){
+    const msg = ch.type === "category" ? "ลบหมวดหมู่ " + ch.name + " ? (ช่องข้างในจะย้ายออกมาอยู่นอกหมวดหมู่)" : "ลบช่อง #" + ch.name + " และข้อความทั้งหมดในช่อง?";
+    if (!(await ask(msg, "ลบ", true))) return;
+    const r = await sb.from("channels").delete().eq("id", ch.id).select("id");
+    if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+    await refresh();
+  }
+
+  /* ================= หน้าตั้งค่า ================= */
+  const SECTIONS = [
+    { g:"เซิร์ฟเวอร์", k:"overview", t:"ภาพรวม", can:() => has(P.SERVER), render:secOverview },
+    { k:"channels", t:"ช่อง", can:() => has(P.CHAN), render:secChannels },
+    { k:"roles", t:"บทบาท", can:() => has(P.ROLES), render:secRoles },
+    { g:"การแสดงออก", k:"emoji", t:"อีโมจิ", can:() => has(P.EXPR), render:b => secAssets(b, "emoji") },
+    { k:"stickers", t:"สติกเกอร์", can:() => has(P.EXPR), render:b => secAssets(b, "sticker") },
+    { g:"ผู้คน", k:"members", t:"สมาชิก", can:() => has(P.KICK | P.BAN | P.ROLES), render:secMembers },
+    { k:"invites", t:"คำเชิญ", can:() => has(P.INVITE | P.SERVER), render:secInvites },
+    { g:"การคัดกรอง", k:"automod", t:"AutoMod", can:() => has(P.SERVER), render:secAutomod },
+    { k:"security", t:"ความปลอดภัย", can:() => has(P.SERVER), render:secSecurity },
+    { k:"audit", t:"บันทึกการตรวจสอบ", can:() => has(P.AUDIT), render:secAudit },
+    { k:"bans", t:"แบน", can:() => has(P.BAN), render:secBans }
+  ];
+
+  function openSettings(start){
+    const secs = SECTIONS.filter(s => s.can());
+    if (!secs.length) return toast("คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์");
+    const nav = h("div",{class:"snav"}), body = h("div",{class:"sbody"});
+    const root = h("div",{class:"sset","data-sv":"nav"}, nav, body);
+    const d = dlg("ตั้งค่า · " + S.srv.name, root, { wide:true, onclose:() => { S.redraw = null; S.setKey = null; } });
+    let cur = null;
+    function drawNav(){
+      nav.replaceChildren();
+      secs.forEach(s => {
+        if (s.g) nav.append(h("div",{class:"g",text:s.g}));
+        nav.append(h("button",{class:cur && cur.k === s.k ? "on" : "",type:"button",text:s.t,onclick:() => go(s.k, true)}));
+      });
+    }
+    function go(k, show){
+      cur = secs.find(s => s.k === k) || secs[0]; S.setKey = cur.k;
+      if (show) root.dataset.sv = "content";
+      drawNav();
+      body.replaceChildren(h("div",{class:"row",style:"margin-bottom:10px"},
+        h("button",{class:"ib bk",type:"button",text:"‹ กลับ",onclick:() => { root.dataset.sv = "nav"; }})));
+      const box = h("div"); body.append(box);
+      cur.render(box);
+    }
+    S.redraw = () => { const top = body.scrollTop; if (cur) { go(cur.k, false); body.scrollTop = top; } };
+    go(start || secs[0].k, false);
+    if (start) root.dataset.sv = "content";
+  }
+  const head = (t, d) => [h("h3",{text:t}), h("p",{class:"ds",text:d || ""})];
+
+  /* ---------- ภาพรวม + ปก ---------- */
+  function secOverview(box){
+    const s = S.srv, can = has(P.SERVER);
+    const st = { name:s.name, description:s.description || "", banner_url:s.banner_url, banner_x:s.banner_x, banner_y:s.banner_y,
+      banner_zoom:s.banner_zoom, banner_height:s.banner_height, iconBlob:null, iconUrl:s.icon_url, bannerBlob:null };
+    box.append(...head("ภาพรวม", "ชื่อ ไอคอน ปก และคำอธิบายของเซิร์ฟเวอร์"));
+    const name = h("input",{class:"inp",maxlength:"60",value:st.name,disabled:!can});
+    const desc = h("textarea",{class:"inp",maxlength:"300",rows:3,disabled:!can,placeholder:"บอกว่าเซิร์ฟเวอร์นี้เกี่ยวกับอะไร"}); desc.value = st.description;
+    const iconBox = h("div",{style:"display:flex;align-items:center;gap:14px;margin-bottom:16px"});
+    const drawIcon = () => {
+      iconBox.replaceChildren(iconEl({ name:st.name || "?", icon_url:st.iconUrl }, "sb"),
+        can ? h("button",{class:"btn sm",type:"button",text:"เปลี่ยนไอคอน",onclick:() => pickFile(async f => {
+          try { const r = await resizeImg(f, { max:256, square:true, type:"image/jpeg", q:.9 }); st.iconBlob = r.blob; st.iconUrl = r.url; drawIcon(); } catch (e) { fail(e); }
+        })}) : null);
+    };
+    drawIcon();
+
+    // ตัวแก้ปก
+    const prev = h("div"); const ctl = h("div");
+    const drawBanner = () => {
+      prev.replaceChildren();
+      const b = bannerEl(st); b.style.borderRadius = "10px"; b.style.touchAction = "none";
+      if (!st.banner_url) b.append(h("div",{class:"empty",style:"padding:0;height:100%;display:grid;place-items:center",text:"ยังไม่มีปก"}));
+      if (st.banner_url && can) {
+        const img = b.querySelector("img"); let drag = null;
+        b.style.cursor = "grab";
+        b.addEventListener("pointerdown", e => { drag = { x:e.clientX, y:e.clientY, bx:st.banner_x, by:st.banner_y }; b.setPointerCapture(e.pointerId); });
+        b.addEventListener("pointermove", e => {
+          if (!drag) return;
+          const r = b.getBoundingClientRect();
+          st.banner_x = clamp(drag.bx - (e.clientX - drag.x) / r.width * 100 / st.banner_zoom, 0, 100);
+          st.banner_y = clamp(drag.by - (e.clientY - drag.y) / r.height * 100 / st.banner_zoom, 0, 100);
+          applyBn(img, st);
+        });
+        const end = () => { drag = null; };
+        b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
+      }
+      prev.append(b);
+      ctl.replaceChildren();
+      if (!can) return;
+      ctl.append(h("div",{class:"row",style:"margin:10px 0;flex-wrap:wrap"},
+        h("button",{class:"btn sm",type:"button",text:st.banner_url ? "เปลี่ยนปก" : "อัปโหลดปก",onclick:() => pickFile(async f => {
+          try { const r = await resizeImg(f, { max:1600, type:"image/jpeg", q:.85 }); st.bannerBlob = r.blob; st.banner_url = r.url; st.banner_x = 50; st.banner_y = 50; st.banner_zoom = 1; drawBanner(); } catch (e) { fail(e); }
+        })}),
+        st.banner_url ? h("button",{class:"btn sm line",type:"button",text:"เอาปกออก",onclick:() => { st.banner_url = null; st.bannerBlob = null; st.removeBanner = true; drawBanner(); }}) : null));
+      if (st.banner_url) {
+        const z = h("input",{type:"range",min:"1",max:"3",step:"0.05",value:st.banner_zoom});
+        z.addEventListener("input", () => { st.banner_zoom = +z.value; const img = prev.querySelector("img"); if (img) applyBn(img, st); });
+        const hh = h("input",{type:"range",min:"80",max:"260",step:"10",value:st.banner_height});
+        const hv = h("span",{text:st.banner_height + "px",style:"color:var(--mut);font-size:12px"});
+        hh.addEventListener("input", () => { st.banner_height = +hh.value; hv.textContent = st.banner_height + "px"; const b2 = prev.querySelector(".bnr"); if (b2) b2.style.height = st.banner_height + "px"; });
+        ctl.append(fld("ซูมปก", z, "ลากรูปในกรอบเพื่อเลื่อนตำแหน่ง"), fld("ความสูงปก", hh), hv);
+      }
+    };
+    drawBanner();
+
+    box.append(fld("ชื่อเซิร์ฟเวอร์", name), fld("ไอคอน", iconBox), h("div",{class:"grp",style:"padding:0 0 6px",text:"ปกเซิร์ฟเวอร์"}), prev, ctl, fld("คำอธิบาย", desc));
+    if (can) box.append(h("div",{class:"row end"}, h("button",{class:"btn pri",type:"button",text:"บันทึกการเปลี่ยนแปลง",onclick:async e => {
+      const n = name.value.trim(); if (n.length < 2) return toast("ชื่อต้องมีอย่างน้อย 2 ตัวอักษร");
+      e.target.disabled = true;
+      try {
+        const upd = { name:n, description:desc.value.trim() || null, banner_x:st.banner_x, banner_y:st.banner_y, banner_zoom:st.banner_zoom, banner_height:st.banner_height };
+        if (st.iconBlob) upd.icon_url = await uploadAsset(S.sid + "/icon.jpg", st.iconBlob);
+        if (st.bannerBlob) upd.banner_url = await uploadAsset(S.sid + "/banner.jpg", st.bannerBlob);
+        else if (st.removeBanner) upd.banner_url = null;
+        const r = await sb.from("servers").update(upd).eq("id", S.sid);
+        if (r.error) throw r.error;
+        toast("บันทึกแล้ว"); await loadServers(); st.iconBlob = null; st.bannerBlob = null; st.removeBanner = false; await refresh();
+      } catch (err) { fail(err); }
+      e.target.disabled = false;
+    }})));
+    if (isOwner()) box.append(h("div",{class:"dz"}, h("h4",{text:"พื้นที่อันตราย"}),
+      h("p",{class:"ds",text:"ลบเซิร์ฟเวอร์พร้อมช่อง ข้อความ และสมาชิกทั้งหมด ย้อนกลับไม่ได้"}),
+      h("button",{class:"btn dn",type:"button",text:"ลบเซิร์ฟเวอร์นี้",onclick:async () => {
+        if (!(await ask("ลบ " + S.srv.name + " ถาวร? ข้อมูลทั้งหมดจะหายไป", "ลบถาวร", true))) return;
+        const r = await sb.from("servers").delete().eq("id", S.sid).select("id");
+        if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+        document.querySelectorAll(".ov").forEach(o => o.remove()); S.redraw = null; afterRemoved();
+      }})));
+  }
+
+  /* ---------- ช่อง ---------- */
+  function secChannels(box){
+    box.append(...head("ช่อง", "สร้าง แก้ไข เรียงลำดับ และลบช่อง"));
+    box.append(h("div",{class:"row",style:"margin-bottom:14px;flex-wrap:wrap"},
+      h("button",{class:"btn pri",type:"button",text:"สร้างช่อง",onclick:() => channelDlg(null, "text")}),
+      h("button",{class:"btn",type:"button",text:"สร้างหมวดหมู่",onclick:() => channelDlg(null, "category")})));
+    const item = (c, indent) => h("div",{class:"li",style:indent ? "margin-left:20px" : ""},
+      h("div",{class:"t"}, h("b",{text:(c.type === "category" ? "" : "# ") + c.name}), h("small",{text:c.type === "category" ? "หมวดหมู่" : (c.topic || "ไม่มีหัวข้อ")})),
+      h("button",{class:"btn sm",type:"button",text:"↑",onclick:() => moveCh(c, -1)}), h("button",{class:"btn sm",type:"button",text:"↓",onclick:() => moveCh(c, 1)}),
+      h("button",{class:"btn sm",type:"button",text:"แก้ไข",onclick:() => channelDlg(c)}), h("button",{class:"btn sm dn",type:"button",text:"ลบ",onclick:() => deleteCh(c)}));
+    S.channels.filter(c => c.type === "text" && !c.parent_id).sort(byPos).forEach(c => box.append(item(c, false)));
+    S.channels.filter(c => c.type === "category").sort(byPos).forEach(k => {
+      box.append(item(k, false));
+      S.channels.filter(c => c.parent_id === k.id).sort(byPos).forEach(c => box.append(item(c, true)));
+    });
+    if (!S.channels.length) box.append(h("div",{class:"empty",text:"ยังไม่มีช่อง"}));
+  }
+
+  /* ---------- บทบาท ---------- */
+  function secRoles(box){
+    box.append(...head("บทบาท", "กำหนดสีและสิทธิ์ ยศที่อยู่สูงกว่าจะมีอำนาจเหนือยศที่ต่ำกว่า"));
+    if (has(P.ROLES)) box.append(h("button",{class:"btn pri",type:"button",text:"สร้างบทบาท",style:"margin-bottom:14px",onclick:() => roleDlg(null)}));
+    const ev = S.roles.find(r => r.is_everyone);
+    const list = S.roles.filter(r => !r.is_everyone).sort((a,b) => b.position - a.position);
+    const canEdit = r => isOwner() || (has(P.ROLES) && r.position < topPos(S.me.id));
+    list.forEach((r, i) => {
+      const cnt = S.members.filter(m => (S.mroles.get(m.user_id) || new Set()).has(r.id)).length;
+      box.append(h("div",{class:"li"}, h("span",{class:"chip"}, h("i",{style:"background:" + r.color}), r.name),
+        h("div",{class:"t"}, h("small",{text:cnt + " สมาชิก" + (r.hoist ? " · แสดงแยกกลุ่ม" : "")})),
+        isOwner() ? [h("button",{class:"btn sm",type:"button",text:"↑",disabled:i === 0,onclick:() => moveRole(list, i, -1)}),
+                     h("button",{class:"btn sm",type:"button",text:"↓",disabled:i === list.length - 1,onclick:() => moveRole(list, i, 1)})] : null,
+        h("button",{class:"btn sm",type:"button",text:canEdit(r) ? "แก้ไข" : "ดู",onclick:() => roleDlg(r)})));
+    });
+    if (!list.length) box.append(h("div",{class:"empty",text:"ยังไม่มีบทบาทเสริม"}));
+    if (ev) box.append(h("div",{class:"li"}, h("span",{class:"chip"}, h("i",{style:"background:#8b919b"}), "@everyone"),
+      h("div",{class:"t"}, h("small",{text:"สิทธิ์เริ่มต้นของทุกคน"})), h("button",{class:"btn sm",type:"button",text:"แก้ไข",onclick:() => roleDlg(ev)})));
+    if (isOwner()) box.append(h("p",{class:"ds",style:"margin-top:10px",text:"การจัดลำดับบทบาท (↑↓) ทำได้เฉพาะเจ้าของเซิร์ฟเวอร์"}));
+  }
+  async function moveRole(list, i, dir){
+    const j = i + dir; if (j < 0 || j >= list.length) return;
+    const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];          // อยู่บนสุด = ตำแหน่งสูงสุด
+    const n = arr.length;
+    const res = await Promise.all(arr.map((r, k) => { const pos = n - k; return r.position !== pos ? sb.from("roles").update({ position:pos }).eq("id", r.id) : null; }));
+    const bad = res.find(r => r && r.error); if (bad) return fail(bad.error);
+    await refresh();
+  }
+  const PRESET = ["#c9a66b","#d07a7c","#d0a85c","#6fb59a","#6aa7c9","#9a8fd0","#b08fc9","#8b919b"];
+  function roleDlg(role){
+    const isNew = !role, ev = !!(role && role.is_everyone);
+    const editable = isNew || isOwner() || (has(P.ROLES) && role.position < topPos(S.me.id));
+    const st = { name:role ? role.name : "บทบาทใหม่", color:role ? role.color : "#8b919b", perm:BigInt(role ? role.permissions : 0), hoist:!!(role && role.hoist) };
+    const body = h("div",{class:"db"});
+    const d = dlg(isNew ? "สร้างบทบาท" : (ev ? "สิทธิ์ของ @everyone" : "บทบาท · " + role.name), body);
+    const name = h("input",{class:"inp",maxlength:"40",value:st.name,disabled:ev || !editable});
+    name.addEventListener("input", () => { st.name = name.value; });
+    body.append(ev ? null : fld("ชื่อบทบาท", name));
+    if (!ev) {
+      const color = h("input",{type:"color",value:st.color,disabled:!editable});
+      color.addEventListener("input", () => { st.color = color.value; });
+      body.append(fld("สี", h("div",{class:"row",style:"flex-wrap:wrap"}, color, PRESET.map(c => h("button",{type:"button",class:"btn sm",style:"background:" + c + ";width:28px;height:28px;padding:0;border-color:transparent",disabled:!editable,onclick:() => { st.color = c; color.value = c; }})))),
+        h("div",{class:"perm"}, h("div",{class:"t"}, h("b",{text:"แสดงสมาชิกแยกกลุ่ม"}), h("small",{text:"จัดกลุ่มในรายชื่อสมาชิกด้านขวา"})), sw(st.hoist, v => { st.hoist = v; }, !editable)));
+    }
+    body.append(h("div",{class:"grp",style:"padding:14px 0 0",text:"สิทธิ์"}));
+    PERMS.forEach(([bit, t, desc]) => {
+      const mine = isOwner() || (permsOf(S.me.id) & bit) !== 0n || (permsOf(S.me.id) & P.ADMIN) !== 0n;
+      body.append(h("div",{class:"perm" + (bit === P.ADMIN ? " adm" : "")}, h("div",{class:"t"}, h("b",{text:t}), h("small",{text:desc + (!mine && editable ? " · คุณไม่มีสิทธิ์นี้จึงให้คนอื่นไม่ได้" : "")})),
+        sw((st.perm & bit) !== 0n, v => { st.perm = v ? (st.perm | bit) : (st.perm & ~bit); }, !editable || !mine)));
+    });
+    const acts = h("div",{class:"row sp",style:"margin-top:16px"});
+    acts.append(!isNew && !ev && editable ? h("button",{class:"btn dn",type:"button",text:"ลบบทบาท",onclick:async () => {
+      if (!(await ask("ลบบทบาท " + role.name + " ?", "ลบ", true))) return;
+      const r = await sb.from("roles").delete().eq("id", role.id).select("id");
+      if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+      d.close(); refresh();
+    }}) : h("span"));
+    acts.append(editable ? h("button",{class:"btn pri",type:"button",text:"บันทึก",onclick:async e => {
+      const n = (ev ? "@everyone" : st.name.trim()); if (!n) return toast("ใส่ชื่อบทบาท");
+      e.target.disabled = true;
+      let r;
+      if (isNew) {
+        const max = S.roles.reduce((m, x) => Math.max(m, x.position), 0);
+        const pos = isOwner() ? max + 1 : Math.max(1, topPos(S.me.id) - 1);
+        r = await sb.from("roles").insert({ server_id:S.sid, name:n, color:st.color, permissions:Number(st.perm), hoist:st.hoist, position:pos });
+      } else {
+        r = await sb.from("roles").update(ev ? { permissions:Number(st.perm) } : { name:n, color:st.color, permissions:Number(st.perm), hoist:st.hoist }).eq("id", role.id);
+      }
+      e.target.disabled = false;
+      if (r.error) return fail(r.error);
+      d.close(); refresh();
+    }}) : null);
+    body.append(acts);
+  }
+
+  /* ---------- อีโมจิ / สติกเกอร์ ---------- */
+  function secAssets(box, kind){
+    const isE = kind === "emoji", table = isE ? "emojis" : "stickers", list = isE ? S.emojis : S.stickers, max = isE ? 50 : 30;
+    box.append(...head(isE ? "อีโมจิ" : "สติกเกอร์", (isE ? "ใช้ในข้อความด้วยการพิมพ์ :ชื่อ: " : "ส่งเป็นข้อความรูปใหญ่ ") + "· " + list.length + "/" + max));
+    let pend = null;
+    const name = h("input",{class:"inp",maxlength:"30",placeholder:isE ? "ชื่อ (a-z 0-9 _)" : "ชื่อสติกเกอร์"});
+    const pv = h("div",{style:"margin:8px 0"});
+    box.append(h("div",{class:"li",style:"flex-wrap:wrap"},
+      h("button",{class:"btn",type:"button",text:"เลือกรูป",onclick:() => pickFile(async f => {
+        try { const r = await resizeImg(f, { max:isE ? 128 : 320, type:"image/png" }); pend = r; pv.replaceChildren(h("img",{src:r.url,style:"height:64px;object-fit:contain"})); } catch (e) { fail(e); }
+      })}), h("div",{class:"grow"}, name), h("button",{class:"btn pri",type:"button",text:"เพิ่ม",onclick:async e => {
+        let n = name.value.trim(); if (isE) n = n.toLowerCase();
+        if (!pend) return toast("เลือกรูปก่อน");
+        if (isE ? !/^[a-z0-9_]{2,30}$/.test(n) : n.length < 2) return toast(isE ? "ชื่ออีโมจิใช้ a-z 0-9 _ ยาว 2-30 ตัว" : "ชื่อต้องมีอย่างน้อย 2 ตัวอักษร");
+        e.target.disabled = true;
+        try {
+          const url = await uploadAsset(S.sid + "/" + (isE ? "emojis" : "stickers") + "/" + crypto.randomUUID() + ".png", pend.blob);
+          const r = await sb.from(table).insert({ server_id:S.sid, name:n, url });
+          if (r.error) throw r.error;
+          await refresh();
+        } catch (err) { fail(err); }
+        e.target.disabled = false;
+      }}), pv));
+    const grid = h("div",{class:"tg"});
+    list.forEach(a => grid.append(h("div",{class:"it" + (isE ? " e" : "")}, h("img",{src:a.url,alt:a.name}), h("small",{text:isE ? ":" + a.name + ":" : a.name}),
+      h("button",{class:"ib",type:"button",text:"✕",onclick:async () => {
+        if (!(await ask("ลบ " + a.name + " ?", "ลบ", true))) return;
+        const r = await sb.from(table).delete().eq("id", a.id).select("id");
+        if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+        refresh();
+      }}))));
+    box.append(grid);
+    if (!list.length) box.append(h("div",{class:"empty",text:"ยังไม่มี" + (isE ? "อีโมจิ" : "สติกเกอร์")}));
+  }
+
+  /* ---------- สมาชิก ---------- */
+  function secMembers(box){
+    box.append(...head("สมาชิก", S.members.length + " คน · กดชื่อเพื่อจัดการบทบาท เตะ หรือแบน"));
+    const q = h("input",{class:"inp",placeholder:"ค้นหาชื่อ",style:"margin-bottom:12px"});
+    const list = h("div");
+    const draw = () => {
+      list.replaceChildren();
+      const k = q.value.trim().toLowerCase();
+      S.members.filter(m => !k || nameOf(m.user_id).toLowerCase().includes(k) || ((m.profiles && m.profiles.username) || "").includes(k)).forEach(m => {
+        const rs = rolesOf(m.user_id).filter(r => !r.is_everyone);
+        list.append(h("div",{class:"li",style:"cursor:pointer",onclick:() => memberDlg(m.user_id)}, avatarEl(m.profiles, 36),
+          h("div",{class:"t"}, h("b",{text:nameOf(m.user_id)}), h("small",{text:(S.srv.owner_id === m.user_id ? "เจ้าของ · " : "") + (rs.map(r => r.name).join(", ") || "ไม่มีบทบาทเสริม")}))));
+      });
+    };
+    q.addEventListener("input", draw); box.append(q, list); draw();
+  }
+
+  /* ---------- คำเชิญ ---------- */
+  async function secInvites(box){
+    box.append(...head("คำเชิญ", "ลิงก์ที่ใช้ได้อยู่ในตอนนี้"));
+    if (has(P.INVITE)) box.append(h("div",{class:"row",style:"margin-bottom:14px;flex-wrap:wrap"},
+      h("button",{class:"btn pri",type:"button",text:"สร้างลิงก์ 30 วัน",onclick:async () => { const i = await createInvite(30); if (i) { inviteResult(i); } }}),
+      h("button",{class:"btn",type:"button",text:"สร้างลิงก์ถาวร",onclick:async () => { const i = await createInvite(0); if (i) { inviteResult(i); } }})));
+    const list = h("div",{text:"กำลังโหลด..."}); box.append(list);
+    const { data, error } = await sb.from("invites").select("*").eq("server_id", S.sid).order("created_at", { ascending:false });
+    list.replaceChildren();
+    if (error) return list.append(h("div",{class:"empty",text:error.message}));
+    const live = (data || []).filter(i => !i.expires_at || new Date(i.expires_at) > new Date());
+    live.forEach(i => list.append(h("div",{class:"li",style:"flex-wrap:wrap"},
+      h("div",{class:"t"}, h("b",{text:i.code}), h("small",{text:"โดย " + nameOf(i.created_by) + " · ใช้แล้ว " + i.uses + " ครั้ง · " + (i.expires_at ? "หมดอายุ " + fmtDate(i.expires_at) : "ถาวร")})),
+      h("button",{class:"btn sm",type:"button",text:"คัดลอก",onclick:() => copyText(inviteUrl(i.code))}),
+      h("button",{class:"btn sm",type:"button",text:"การ์ด",onclick:() => cardDlg(i)}),
+      h("button",{class:"btn sm dn",type:"button",text:"ลบ",onclick:async () => {
+        const r = await sb.from("invites").delete().eq("code", i.code).select("code");
+        if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+        S.redraw && S.redraw();
+      }}))));
+    if (!live.length) list.append(h("div",{class:"empty",text:"ยังไม่มีลิงก์เชิญที่ใช้ได้"}));
+  }
+  function inviteResult(inv){
+    const body = h("div",{class:"db"}); const d = dlg("ลิงก์เชิญใหม่", body, { onclose:() => S.redraw && S.redraw() });
+    showInviteLink(inv, body, () => d.close());
+  }
+
+  /* ---------- AutoMod ---------- */
+  function secAutomod(box){
+    box.append(...head("AutoMod", "บล็อกข้อความที่มีคำต้องห้ามก่อนถูกส่ง (เจ้าของเซิร์ฟเวอร์ไม่ถูกบล็อก)"));
+    const ta = h("textarea",{class:"inp",rows:6,placeholder:"หนึ่งคำต่อหนึ่งบรรทัด หรือคั่นด้วยเครื่องหมายจุลภาค"});
+    ta.value = (S.srv.blocked_words || []).join("\n");
+    box.append(fld("คำต้องห้าม", ta, "ตรวจแบบไม่สนตัวพิมพ์เล็กใหญ่ และจับคำที่อยู่ภายในคำอื่นด้วย"),
+      h("div",{class:"row end"}, h("button",{class:"btn pri",type:"button",text:"บันทึก",onclick:async () => {
+        const words = [...new Set(ta.value.split(/[\n,]+/).map(w => w.trim()).filter(Boolean))].slice(0, 200);
+        const r = await sb.from("servers").update({ blocked_words:words }).eq("id", S.sid);
+        if (r.error) return fail(r.error);
+        toast("บันทึกแล้ว (" + words.length + " คำ)"); refresh();
+      }})));
+  }
+
+  /* ---------- ความปลอดภัย ---------- */
+  function secSecurity(box){
+    box.append(...head("ความปลอดภัย", "ควบคุมการเข้าร่วมเซิร์ฟเวอร์"));
+    box.append(h("div",{class:"perm"}, h("div",{class:"t"}, h("b",{text:"หยุดรับคำเชิญชั่วคราว"}), h("small",{text:"ลิงก์ที่มีอยู่จะใช้เข้าร่วมไม่ได้ระหว่างเปิดโหมดนี้ (คนที่เป็นสมาชิกอยู่แล้วไม่ได้รับผลกระทบ)"})),
+      sw(S.srv.invites_paused, async v => {
+        const r = await sb.from("servers").update({ invites_paused:v }).eq("id", S.sid);
+        if (r.error) { fail(r.error); return refresh(); }
+        toast(v ? "หยุดรับคำเชิญแล้ว" : "เปิดรับคำเชิญแล้ว"); refresh();
+      })),
+      h("div",{class:"perm"}, h("div",{class:"t"}, h("b",{text:"สิทธิ์เริ่มต้นของสมาชิกใหม่"}), h("small",{text:"แก้ได้ที่ บทบาท > @everyone"})),
+        h("button",{class:"btn sm",type:"button",text:"ไปที่บทบาท",disabled:!has(P.ROLES),onclick:() => { const ev = S.roles.find(r => r.is_everyone); if (ev) roleDlg(ev); }})));
+  }
+
+  /* ---------- บันทึกการตรวจสอบ ---------- */
+  const AUD = {
+    "servers.update":"แก้ไขการตั้งค่าเซิร์ฟเวอร์", "channels.insert":"สร้างช่อง", "channels.update":"แก้ไขช่อง", "channels.delete":"ลบช่อง",
+    "roles.insert":"สร้างบทบาท", "roles.update":"แก้ไขบทบาท", "roles.delete":"ลบบทบาท", "member_roles.insert":"มอบบทบาท", "member_roles.delete":"ถอนบทบาท",
+    "member.join":"เข้าร่วมเซิร์ฟเวอร์", "member.leave":"ออกจากเซิร์ฟเวอร์", "member.kick":"เตะสมาชิก", "invites.insert":"สร้างคำเชิญ", "invites.delete":"ลบคำเชิญ",
+    "stickers.insert":"เพิ่มสติกเกอร์", "stickers.delete":"ลบสติกเกอร์", "emojis.insert":"เพิ่มอีโมจิ", "emojis.delete":"ลบอีโมจิ",
+    "bans.insert":"แบนสมาชิก", "bans.delete":"ปลดแบน", "server_messages.delete":"ลบข้อความของคนอื่น"
+  };
+  async function secAudit(box){
+    box.append(...head("บันทึกการตรวจสอบ", "ประวัติการจัดการเซิร์ฟเวอร์ล่าสุด 100 รายการ"));
+    const list = h("div",{text:"กำลังโหลด..."}); box.append(list);
+    const { data, error } = await sb.from("audit_log").select("*").eq("server_id", S.sid).order("created_at", { ascending:false }).limit(100);
+    list.replaceChildren();
+    if (error) return list.append(h("div",{class:"empty",text:error.message}));
+    await ensureProfiles((data || []).flatMap(r => [r.actor_id, r.target]).filter(x => x && /^[0-9a-f-]{36}$/.test(x)));
+    const nm = id => id ? (memberOf(id) ? nameOf(id) : (S.pcache.get(id) ? S.pcache.get(id).username : "ผู้ใช้ที่ออกไปแล้ว")) : "ระบบ";
+    (data || []).forEach(r => list.append(h("div",{class:"li"},
+      h("div",{class:"t"}, h("b",{text:(AUD[r.action] || r.action) + (r.detail ? " · " + r.detail : "")}),
+        h("small",{text:nm(r.actor_id) + (r.target && /^[0-9a-f-]{36}$/.test(r.target) ? " → " + nm(r.target) : "") + " · " + fmtTime(r.created_at)})))));
+    if (!(data || []).length) list.append(h("div",{class:"empty",text:"ยังไม่มีรายการ"}));
+  }
+
+  /* ---------- แบน ---------- */
+  async function secBans(box){
+    box.append(...head("แบน", "คนที่ถูกแบนจะเข้าร่วมด้วยลิงก์เชิญไม่ได้"));
+    const list = h("div",{text:"กำลังโหลด..."}); box.append(list);
+    const { data, error } = await sb.from("bans").select("user_id,reason,created_at,profiles!bans_user_id_fkey(username,avatar_url)").eq("server_id", S.sid).order("created_at", { ascending:false });
+    list.replaceChildren();
+    if (error) return list.append(h("div",{class:"empty",text:error.message}));
+    (data || []).forEach(b => list.append(h("div",{class:"li"}, avatarEl(b.profiles, 36),
+      h("div",{class:"t"}, h("b",{text:"@" + ((b.profiles && b.profiles.username) || "?")}), h("small",{text:(b.reason || "ไม่ระบุเหตุผล") + " · " + fmtDate(b.created_at)})),
+      h("button",{class:"btn sm",type:"button",text:"ปลดแบน",onclick:async () => {
+        const r = await sb.from("bans").delete().eq("server_id", S.sid).eq("user_id", b.user_id).select("user_id");
+        if (r.error || !r.data || !r.data.length) return toast("ปลดแบนไม่ได้");
+        toast("ปลดแบนแล้ว"); S.redraw && S.redraw();
+      }}))));
+    if (!(data || []).length) list.append(h("div",{class:"empty",text:"ยังไม่มีใครถูกแบน"}));
+  }
+
+  /* ================= เริ่มทำงาน ================= */
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && S.sid && S.cid) loadMessages();
+  });
+  boot().catch(e => { $("bootMsg").textContent = "เปิดแอปไม่สำเร็จ: " + (e && e.message ? e.message : e); });
 </script>
 </body>
 </html>
