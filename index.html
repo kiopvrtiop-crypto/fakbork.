@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>RT Superchat</title>
+<style>
+  :root{--muted:rgba(255,255,255,.64);--spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.9,.25,1)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:#0b0d1a;color:#fff;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+  button,input{font:inherit;color:inherit}
+
+  /* พื้นหลัง */
+  .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+  .blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;will-change:transform}
+  .b1{left:-20vmax;top:-22vmax;background:radial-gradient(circle,rgba(124,92,255,.9),rgba(124,92,255,0) 62%);animation:d1 22s ease-in-out infinite alternate}
+  .b2{right:-26vmax;top:8vmax;background:radial-gradient(circle,rgba(255,92,170,.7),rgba(255,92,170,0) 62%);animation:d2 26s ease-in-out infinite alternate}
+  .b3{left:4vmax;bottom:-36vmax;background:radial-gradient(circle,rgba(60,170,255,.8),rgba(60,170,255,0) 62%);animation:d3 30s ease-in-out infinite alternate}
+  @keyframes d1{to{transform:translate3d(18vmax,12vmax,0)}}
+  @keyframes d2{to{transform:translate3d(-16vmax,10vmax,0)}}
+  @keyframes d3{to{transform:translate3d(14vmax,-14vmax,0)}}
+
+  /* กระจกเหลว (เบลอเฉพาะแผงใหญ่ไม่กี่ชิ้น เพื่อไม่ให้แลค) */
+  .glass{position:relative;
+    background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 50%,rgba(255,255,255,.14));
+    border:1px solid rgba(255,255,255,.34);
+    -webkit-backdrop-filter:blur(9px) saturate(170%) brightness(1.06);backdrop-filter:blur(9px) saturate(170%) brightness(1.06);
+    box-shadow:inset 2px 3px 7px rgba(255,255,255,.5),inset -3px -4px 9px rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.26)}
+  body.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.12))}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.12))}
+  }
+
+  /* หน้าโหลด */
+  .boot{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;background:#0b0d1a;color:var(--muted);font-size:14px}
+  .spin{width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* โครงหน้า */
+  .app{position:relative;z-index:1;height:100dvh;display:grid;grid-template-rows:auto 1fr;gap:10px;
+    padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:22px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:16px}
+  .brand i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;
+    background:linear-gradient(135deg,#9a86ff,#5fa8ff);box-shadow:inset 1px 2px 4px rgba(255,255,255,.6)}
+  .meBox{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+  .meBox span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .main{min-height:0;display:grid;grid-template-columns:330px 1fr;gap:10px}
+  .side,.chat{min-height:0;border-radius:26px;display:flex;flex-direction:column;overflow:hidden}
+  @media (max-width:760px){
+    .main{grid-template-columns:1fr}
+    .app[data-view="list"] .chat{display:none}
+    .app[data-view="chat"] .side{display:none}
+  }
+
+  .av{flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;
+    background:linear-gradient(145deg,#9a86ff,#5fa8ff);box-shadow:0 0 0 1.5px rgba(255,255,255,.45)}
+  .av img{width:100%;height:100%;object-fit:cover}
+
+  .mini{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;
+    transition:transform .35s var(--spring)}
+  .mini:active{transform:scale(.93)}
+
+  /* รายการห้อง */
+  .sideHead{display:flex;align-items:center;gap:8px;padding:12px}
+  .tabs{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px;background:rgba(0,0,0,.18)}
+  .tabs button{border:0;background:none;padding:8px;border-radius:99px;font-weight:700;font-size:13px;opacity:.65;cursor:pointer;transition:background .25s,opacity .25s}
+  .tabs button.on{opacity:1;background:rgba(255,255,255,.22);box-shadow:inset 1px 2px 4px rgba(255,255,255,.4)}
+  .plus{flex:none;width:40px;height:40px;border-radius:50%;border:0;font-size:24px;line-height:1;cursor:pointer;
+    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
+    box-shadow:inset 2px 3px 6px rgba(255,255,255,.5),0 8px 18px rgba(95,120,255,.4);transition:transform .35s var(--spring)}
+  .plus:active{transform:scale(.9)}
+  .list{flex:1;overflow:auto;padding:0 10px 12px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:20px;background:rgba(255,255,255,.07);cursor:pointer;
+    transition:background .25s,transform .35s var(--spring)}
+  .row:active{transform:scale(.98)}
+  .row.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+  .ic{flex:none;width:42px;height:42px;border-radius:15px;display:grid;place-items:center;font-weight:800;
+    background:linear-gradient(145deg,rgba(154,134,255,.9),rgba(95,168,255,.9));box-shadow:inset 1px 2px 4px rgba(255,255,255,.5)}
+  .rt{min-width:0;flex:1;display:flex;flex-direction:column}
+  .rt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rt small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{flex:none;font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(126,240,192,.25);color:#b7ffe0}
+  .empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+
+  /* แชต */
+  .none{flex:1;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
+  .chat[data-has="0"] .chatBody{display:none}
+  .chat[data-has="1"] .none{display:none}
+  .chatBody{flex:1;min-height:0;display:flex;flex-direction:column}
+  .chead{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid rgba(255,255,255,.14)}
+  .back{display:none}
+  @media (max-width:760px){.back{display:block}}
+  .ct{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ct b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ct small{color:var(--muted);font-size:12px}
+  .msgs{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+  .msg{display:flex;gap:8px;max-width:88%;align-items:flex-end;animation:pop .35s var(--ease)}
+  .msg.me{align-self:flex-end;flex-direction:row-reverse}
+  @keyframes pop{from{opacity:0;transform:translate3d(0,8px,0) scale(.98)}to{opacity:1;transform:none}}
+  .bubble{min-width:0;padding:8px 13px 9px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+  .me .bubble{background:linear-gradient(145deg,rgba(150,128,255,.8),rgba(80,160,255,.8));border-color:rgba(255,255,255,.3)}
+  .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:2px}
+  .meta b{font-weight:700;color:#fff}
+  .x{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;opacity:.6;cursor:pointer}
+  .text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45}
+  .join{margin:auto;max-width:320px;text-align:center;padding:20px}
+  .join p{color:var(--muted);line-height:1.6}
+
+  .composer{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.14)}
+  .fld{flex:1;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);transition:border-color .25s,background .25s}
+  .fld:focus-within{border-color:rgba(255,255,255,.75);background:rgba(255,255,255,.18)}
+  .fld input{width:100%;padding:13px 18px;border:0;outline:none;background:transparent;font-size:16px}
+  .fld input::placeholder{color:rgba(255,255,255,.45)}
+  .send{flex:none;width:48px;height:48px;border:0;border-radius:50%;font-size:18px;cursor:pointer;
+    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
+    box-shadow:inset 2px 3px 6px rgba(255,255,255,.5),0 8px 18px rgba(95,120,255,.4);transition:transform .35s var(--spring)}
+  .send:active{transform:scale(.9)}
+
+  /* กล่องป๊อปอัป (สร้างห้อง/สมาชิก/เมนู) */
+  .modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(5,6,14,.55)}
+  .modal.on{display:grid}
+  .mbox{width:100%;max-width:380px;max-height:80dvh;overflow:auto;padding:20px;border-radius:28px;animation:pop .4s var(--ease)}
+  .mbox h3{margin:0 0 14px;font-size:19px}
+  .mbox .fld{margin-bottom:10px}
+  .btn{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:99px;font-weight:800;cursor:pointer;
+    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
+    box-shadow:inset 2px 3px 7px rgba(255,255,255,.55),inset -3px -5px 10px rgba(30,40,160,.3),0 10px 24px rgba(95,120,255,.4);
+    transition:transform .4s var(--spring)}
+  .btn:active{transform:scale(1.04,.93)}
+  .btn.ghost{background:rgba(255,255,255,.16);box-shadow:inset 2px 3px 7px rgba(255,255,255,.35)}
+  .btn.danger{background:linear-gradient(145deg,rgba(255,120,120,.9),rgba(230,70,110,.9))}
+  .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+
+  .toast{position:fixed;left:50%;bottom:24px;z-index:40;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    padding:10px 18px;border-radius:99px;font-size:14px;transition:opacity .3s,transform .4s var(--spring)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){.blob{animation:none}.msg,.mbox{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<div class="boot" id="boot"><div><div class="spin"></div><p>กำลังตรวจสอบการเข้าสู่ระบบ...</p></div></div>
+
+<div class="app" id="app" data-view="list">
+  <header class="top glass">
+    <div class="brand"><i>RT</i><b>RT Superchat</b></div>
+    <div class="meBox"><div id="meAv"></div><span id="meName"></span><button class="mini" id="switch" type="button">สลับบัญชี</button></div>
+  </header>
+
+  <div class="main">
+    <aside class="side glass">
+      <div class="sideHead">
+        <div class="tabs"><button id="tabMine" class="on" type="button">ห้องของฉัน</button><button id="tabAll" type="button">สำรวจ</button></div>
+        <button class="plus" id="create" type="button" title="สร้างห้อง">+</button>
+      </div>
+      <div class="list" id="list"></div>
+    </aside>
+
+    <section class="chat glass" id="chat" data-has="0">
+      <div class="none">เลือกห้องจากรายการ หรือสร้างห้องใหม่</div>
+      <div class="chatBody">
+        <div class="chead">
+          <button class="mini back" id="back" type="button">‹</button>
+          <div class="ct"><b id="cTitle"></b><small id="cSub"></small></div>
+          <button class="mini" id="menu" type="button">⋯</button>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="fld"><input id="input" type="text" maxlength="2000" placeholder="พิมพ์ข้อความ..."></div>
+          <button class="send" type="submit" aria-label="ส่ง">➤</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="mbox glass" id="modalBox"></div></div>
+<div class="toast glass" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ====== ตั้งค่า ======
+  const SUPABASE_URL = "https://uqbgwwqhkiduroryhhxl.supabase.co";
+  const ANON_KEY     = "sb_publishable_4aapfeMNsRKaI8nMkXjcQA__TRV-VWs";
+  const LOGIN_URL    = "https://magicpassword-nu.vercel.app/";   // ศูนย์กลางล็อกอิน magicRT
+  // =====================
+
+  if ((navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      /[?&]lite\b/.test(location.search)) document.body.classList.add("lite");
+
+  const sb = supabase.createClient(SUPABASE_URL, ANON_KEY, {
+    auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true }
+  });
+  const $ = id => document.getElementById(id);
+  function h(tag, props, ...kids){
+    const e = document.createElement(tag);
+    for (const [k,v] of Object.entries(props || {})) {
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null) e.append(c);
+    return e;
+  }
+
+  const S = { me:null, profile:null, tab:"mine", mine:[], all:[], myIds:new Set(),
+              roomId:null, room:null, myRole:null, chan:null, cache:new Map(), rendered:new Set() };
+
+  let tt;
+  function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 2600); }
+  function openModal(title, ...content){ $("modalBox").replaceChildren(h("h3",{text:title}), ...content); $("modal").classList.add("on"); }
+  function closeModal(){ $("modal").classList.remove("on"); }
+  $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+  const fmtTime = iso => new Date(iso).toLocaleTimeString("th-TH", { hour:"2-digit", minute:"2-digit" });
+  const isOwner = () => S.profile && S.profile.role === "owner";
+
+  function avatarEl(u, size){
+    const d = h("div",{class:"av"});
+    d.style.width = d.style.height = size + "px"; d.style.fontSize = Math.round(size*.42) + "px";
+    if (u && u.avatar_url) d.append(h("img",{src:u.avatar_url,alt:""}));
+    else d.textContent = ((u && u.username) || "?")[0].toUpperCase();
+    return d;
+  }
+
+  /* ---------- เข้าสู่ระบบผ่าน magicRT ---------- */
+  function goLogin(){
+    location.replace(LOGIN_URL + "?redirect=" + encodeURIComponent(location.origin + location.pathname));
+  }
+
+  async function boot(){
+    // รับกุญแจที่ magicRT ส่งกลับมาทาง # แล้วล้างทิ้งจากลิงก์ทันที
+    const hs = new URLSearchParams(location.hash.slice(1));
+    const at = hs.get("access_token"), rt = hs.get("refresh_token");
+    if (at && rt) {
+      const r = await sb.auth.setSession({ access_token:at, refresh_token:rt });
+      history.replaceState(null, "", location.pathname + location.search);
+      if (r.error) console.warn(r.error);
+    }
+    const { data:{ session } } = await sb.auth.getSession();
+    if (!session) return goLogin();
+    S.me = session.user;
+
+    const { data:p, error } = await sb.from("profiles").select("id,username,avatar_url,role,terms_accepted_at").eq("id", S.me.id).maybeSingle();
+    if (error) { $("boot").querySelector("p").textContent = "โหลดโปรไฟล์ไม่ได้: " + error.message; return; }
+    if (!p || !p.avatar_url || !p.terms_accepted_at) return goLogin();   // ไปทำขั้นที่ขาดที่ magicRT
+    S.profile = p; S.cache.set(p.id, p);
+
+    $("meAv").append(avatarEl(p, 30)); $("meName").textContent = "@" + p.username;
+    await loadMine();
+    if (!S.mine.length) { S.tab = "all"; await loadAll(); }
+    renderList();
+    $("boot").remove();
+    sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") goLogin(); });
+  }
+
+  $("switch").onclick = goLogin;   // magicRT มีปุ่ม "ใช้บัญชีอื่น"
+
+  /* ---------- รายการห้อง ---------- */
+  async function loadMine(){
+    const { data } = await sb.from("room_members")
+      .select("room_role,rooms(id,name,description,created_by)")
+      .eq("user_id", S.me.id).order("joined_at", { ascending:false });
+    S.mine = (data || []).filter(r => r.rooms).map(r => Object.assign({}, r.rooms, { role:r.room_role }));
+    S.myIds = new Set(S.mine.map(r => r.id));
+  }
+  async function loadAll(){
+    const { data } = await sb.from("rooms").select("id,name,description,created_by").order("created_at", { ascending:false }).limit(60);
+    S.all = data || [];
+  }
+
+  function renderList(){
+    const list = $("list"); list.replaceChildren();
+    $("tabMine").classList.toggle("on", S.tab === "mine");
+    $("tabAll").classList.toggle("on", S.tab === "all");
+    const rows = S.tab === "mine" ? S.mine : S.all;
+    if (!rows.length) {
+      list.append(h("p",{class:"empty",text: S.tab === "mine" ? "ยังไม่ได้อยู่ห้องไหน ลองดูแท็บสำรวจ หรือสร้างห้องใหม่ได้เลย" : "ยังไม่มีห้อง สร้างห้องแรกได้เลย"}));
+      return;
+    }
+    rows.forEach(r => list.append(
+      h("button",{class:"row" + (r.id === S.roomId ? " on" : ""), type:"button", onclick:() => openRoom(r.id)},
+        h("div",{class:"ic",text:r.name[0].toUpperCase()}),
+        h("div",{class:"rt"}, h("b",{text:r.name}), h("small",{text:r.description || "ไม่มีคำอธิบาย"})),
+        S.tab === "all" && S.myIds.has(r.id) ? h("span",{class:"tag",text:"เข้าร่วมแล้ว"}) : null)
+    ));
+  }
+  $("tabMine").onclick = async () => { S.tab = "mine"; renderList(); };
+  $("tabAll").onclick  = async () => { S.tab = "all"; await loadAll(); renderList(); };
+
+  /* ---------- สร้างห้อง ---------- */
+  $("create").onclick = () => {
+    const name = h("input",{type:"text",maxlength:"60",placeholder:"ชื่อห้อง",required:""});
+    const desc = h("input",{type:"text",maxlength:"200",placeholder:"คำอธิบายสั้นๆ (ไม่บังคับ)"});
+    const form = h("form",{onsubmit: async e => {
+        e.preventDefault();
+        const n = name.value.trim(); if (!n) return;
+        const { data, error } = await sb.from("rooms").insert({ name:n, description:desc.value.trim() || null, is_public:true }).select("id").single();
+        if (error) return toast(error.message);
+        closeModal(); await loadMine(); S.tab = "mine"; await openRoom(data.id);
+      }},
+      h("div",{class:"fld"}, name), h("div",{class:"fld"}, desc),
+      h("button",{class:"btn",type:"submit",text:"สร้างห้อง"}));
+    openModal("สร้างห้องใหม่", form);
+    name.focus();
+  };
+
+  /* ---------- เปิดห้อง ---------- */
+  async function openRoom(id){
+    const mineRoom = S.mine.find(x => x.id === id);
+    const r = mineRoom || S.all.find(x => x.id === id);
+    if (!r) return;
+    S.roomId = id; S.room = r; S.myRole = mineRoom ? mineRoom.role : null;
+    if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
+    S.rendered.clear();
+
+    $("app").dataset.view = "chat"; $("chat").dataset.has = "1";
+    $("cTitle").textContent = r.name;
+    $("cSub").textContent = S.myRole === "admin" ? "คุณเป็นผู้ดูแลห้อง" : S.myRole ? "สมาชิก" : "ยังไม่ได้เข้าร่วม";
+    $("msgs").replaceChildren();
+    renderList();
+
+    const canRead = !!S.myRole || isOwner();
+    $("composer").style.display = S.myRole ? "flex" : "none";
+    if (!canRead) {
+      $("msgs").append(h("div",{class:"join"},
+        h("h3",{text:r.name}), h("p",{text:r.description || "ห้องนี้ยังไม่มีคำอธิบาย"}),
+        h("button",{class:"btn",type:"button",text:"เข้าร่วมห้อง",onclick:joinRoom})));
+      return;
+    }
+    await loadMessages(); subscribe();
+  }
+
+  async function joinRoom(){
+    const { error } = await sb.from("room_members").insert({ room_id:S.roomId, user_id:S.me.id });
+    if (error) return toast(error.message);
+    await loadMine(); await openRoom(S.roomId);
+  }
+
+  $("back").onclick = () => {
+    if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
+    S.roomId = null; $("chat").dataset.has = "0"; $("app").dataset.view = "list"; renderList();
+  };
+
+  /* ---------- ข้อความ ---------- */
+  async function ensureProfile(uid){
+    if (S.cache.has(uid)) return;
+    const { data } = await sb.from("profiles").select("id,username,avatar_url").eq("id", uid).maybeSingle();
+    if (data) S.cache.set(uid, data);
+  }
+  const canDelete = m => m.user_id === S.me.id || S.myRole === "admin" || isOwner();
+
+  function addMsg(m, scroll){
+    if (S.rendered.has(m.id)) return;
+    S.rendered.add(m.id);
+    const box = $("msgs");
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    const p = S.cache.get(m.user_id) || {};
+    const mine = m.user_id === S.me.id;
+    let el;
+    const del = canDelete(m) ? h("button",{class:"x",type:"button",title:"ลบ",text:"×",onclick: async () => {
+      const r = await sb.from("messages").delete().eq("id", m.id).select("id");
+      if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+      el.remove();
+    }}) : null;
+    el = h("div",{class:"msg" + (mine ? " me" : ""), "data-id":m.id},
+      avatarEl(p, 32),
+      h("div",{class:"bubble"},
+        h("div",{class:"meta"}, h("b",{text: mine ? "คุณ" : "@" + (p.username || "?")}), h("span",{text:fmtTime(m.created_at)}), del),
+        h("div",{class:"text",text:m.content})));
+    box.append(el);
+    if (scroll && (near || mine)) box.scrollTop = box.scrollHeight;
+  }
+
+  async function loadMessages(){
+    const { data, error } = await sb.from("messages")
+      .select("id,content,created_at,user_id,profiles(username,avatar_url)")
+      .eq("room_id", S.roomId).order("created_at", { ascending:false }).limit(100);
+    if (error) return toast(error.message);
+    $("msgs").replaceChildren(); S.rendered.clear();
+    (data || []).reverse().forEach(m => { if (m.profiles) S.cache.set(m.user_id, m.profiles); addMsg(m, false); });
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  }
+
+  function subscribe(){
+    if (S.chan) sb.removeChannel(S.chan);
+    const rid = S.roomId;
+    S.chan = sb.channel("room-" + rid)
+      .on("postgres_changes", { event:"INSERT", schema:"public", table:"messages", filter:"room_id=eq." + rid }, async p => {
+        if (S.roomId !== rid) return;
+        await ensureProfile(p.new.user_id); addMsg(p.new, true);
+      })
+      .on("postgres_changes", { event:"DELETE", schema:"public", table:"messages" }, p => {
+        const el = document.querySelector('[data-id="' + p.old.id + '"]'); if (el) el.remove();
+      })
+      .subscribe();
+  }
+
+  $("composer").addEventListener("submit", async e => {
+    e.preventDefault();
+    const t = $("input").value.trim(); if (!t || !S.roomId) return;
+    $("input").value = "";
+    const { data, error } = await sb.from("messages").insert({ room_id:S.roomId, content:t }).select("id,content,created_at,user_id").single();
+    if (error) { $("input").value = t; return toast(error.message); }
+    addMsg(data, true);
+  });
+
+  // กลับมาเปิดแอปแล้วดึงข้อความล่าสุดใหม่ (กันกรณีการเชื่อมต่อหลุดตอนอยู่เบื้องหลัง)
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && S.roomId && (S.myRole || isOwner())) loadMessages().then(subscribe);
+  });
+
+  /* ---------- เมนูห้อง / สมาชิก ---------- */
+  $("menu").onclick = () => {
+    if (!S.room) return;
+    const creator = S.room.created_by === S.me.id;
+    const items = [];
+    if (S.myRole || isOwner()) items.push(h("button",{class:"btn ghost",type:"button",text:"ดูสมาชิก",onclick:() => { closeModal(); openMembers(); }}));
+    if (S.myRole) items.push(h("button",{class:"btn ghost",type:"button",text:"ออกจากห้อง",onclick:leaveRoom}));
+    if (creator || isOwner()) items.push(h("button",{class:"btn danger",type:"button",text:"ลบห้อง",onclick:deleteRoom}));
+    if (!items.length) items.push(h("p",{class:"empty",text:"เข้าร่วมห้องก่อนจึงจะใช้เมนูได้"}));
+    openModal(S.room.name, ...items);
+  };
+
+  async function openMembers(){
+    const { data, error } = await sb.from("room_members")
+      .select("user_id,room_role,profiles(username,avatar_url)").eq("room_id", S.roomId).order("joined_at");
+    if (error) return toast(error.message);
+    const canKick = S.myRole === "admin" || isOwner();
+    const rows = (data || []).map(m => {
+      const p = m.profiles || {};
+      return h("div",{class:"mrow"}, avatarEl(p, 34),
+        h("div",{class:"rt"}, h("b",{text:"@" + (p.username || "?")}), h("small",{text:m.room_role === "admin" ? "ผู้ดูแลห้อง" : "สมาชิก"})),
+        canKick && m.user_id !== S.me.id ? h("button",{class:"mini",type:"button",text:"เตะ",onclick: async () => {
+          if (!confirm("เตะ @" + p.username + " ออกจากห้อง?")) return;
+          const r = await sb.from("room_members").delete().eq("room_id", S.roomId).eq("user_id", m.user_id).select("user_id");
+          if (r.error || !r.data || !r.data.length) return toast("เตะไม่ได้");
+          openMembers();
+        }}) : null);
+    });
+    openModal("สมาชิก (" + rows.length + ")", h("div",{},...rows));
+  }
+
+  async function leaveRoom(){
+    if (!confirm("ออกจากห้อง " + S.room.name + " ?")) return;
+    const r = await sb.from("room_members").delete().eq("room_id", S.roomId).eq("user_id", S.me.id).select("user_id");
+    if (r.error || !r.data || !r.data.length) return toast("ออกไม่ได้");
+    closeModal(); await loadMine(); $("back").onclick(); renderList();
+  }
+
+  async function deleteRoom(){
+    if (!confirm("ลบห้อง " + S.room.name + " และข้อความทั้งหมด? ย้อนกลับไม่ได้")) return;
+    const r = await sb.from("rooms").delete().eq("id", S.roomId).select("id");
+    if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้ (ไม่มีสิทธิ์)");
+    closeModal(); await loadMine(); await loadAll(); $("back").onclick(); renderList();
+  }
+
+  boot();
+</script>
+</body>
+</html>
