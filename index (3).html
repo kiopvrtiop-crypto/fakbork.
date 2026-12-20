@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>magicRT login</title>
+<style>
+  :root{
+    --muted:rgba(255,255,255,.64);
+    --err:#ff9a9a; --ok:#7ef0c0;
+    --spring:cubic-bezier(.3,1.5,.5,1);
+    --ease:cubic-bezier(.2,.9,.25,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:#0b0d1a}
+  body{margin:0;min-height:100dvh;overflow-x:hidden;color:#fff;background:#0b0d1a;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+
+  /* ================= พื้นหลัง: แสงขยับเอง + ขยับตามนิ้ว/เมาส์ ================= */
+  .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+  .par{position:absolute;inset:-8%;will-change:transform}
+  .blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;will-change:transform}
+  .b1{left:-20vmax;top:-22vmax;background:radial-gradient(circle,rgba(124,92,255,.95),rgba(124,92,255,0) 62%);animation:d1 22s ease-in-out infinite alternate}
+  .b2{right:-26vmax;top:8vmax;background:radial-gradient(circle,rgba(255,92,170,.8),rgba(255,92,170,0) 62%);animation:d2 26s ease-in-out infinite alternate}
+  .b3{left:4vmax;bottom:-36vmax;background:radial-gradient(circle,rgba(60,170,255,.85),rgba(60,170,255,0) 62%);animation:d3 30s ease-in-out infinite alternate}
+  @keyframes d1{to{transform:translate3d(18vmax,12vmax,0)}}
+  @keyframes d2{to{transform:translate3d(-16vmax,10vmax,0)}}
+  @keyframes d3{to{transform:translate3d(14vmax,-14vmax,0)}}
+
+  /* ลูกแก้วลอยอยู่หลังฟอร์ม ให้เห็นความเป็นกระจกชัดขึ้น */
+  .orb{position:absolute;border-radius:50%;will-change:transform;
+    background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.95),rgba(255,255,255,.2) 26%,rgba(140,150,255,.28) 58%,rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.3);box-shadow:inset -8px -10px 24px rgba(80,90,255,.25)}
+  .o1{width:150px;height:150px;right:12%;top:20%;animation:f1 11s ease-in-out infinite alternate}
+  .o2{width:84px;height:84px;right:34%;bottom:16%;animation:f2 9s ease-in-out infinite alternate}
+  .o3{width:190px;height:190px;left:6%;bottom:8%;animation:f3 14s ease-in-out infinite alternate}
+  @keyframes f1{to{transform:translate3d(-30px,40px,0)}}
+  @keyframes f2{to{transform:translate3d(40px,-36px,0)}}
+  @keyframes f3{to{transform:translate3d(36px,-30px,0)}}
+
+  .light{position:fixed;left:0;top:0;width:640px;height:640px;border-radius:50%;pointer-events:none;will-change:transform;
+    background:radial-gradient(circle,rgba(255,255,255,.34),rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 66%)}
+
+  /* ================= กระจกเหลว ================= */
+  .glass{position:relative;
+    background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.06) 48%,rgba(255,255,255,.17));
+    border:1px solid rgba(255,255,255,.38);
+    -webkit-backdrop-filter:blur(9px) saturate(175%) brightness(1.08);backdrop-filter:blur(9px) saturate(175%) brightness(1.08);
+    box-shadow:inset 2px 3px 7px rgba(255,255,255,.6),inset -3px -4px 9px rgba(255,255,255,.14),inset 0 0 20px rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.26)}
+  .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(90% 55% at 24% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%)}
+  body.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.12))}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.12))}
+  }
+
+  /* ================= โครงหน้าเว็บ ================= */
+  .page{position:relative;z-index:1;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+  .nav{display:flex;align-items:center;justify-content:space-between;margin:12px;padding:9px 12px 9px 10px;border-radius:24px}
+  .nav > *{position:relative}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .brand i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;
+    background:linear-gradient(135deg,#9a86ff,#5fa8ff);box-shadow:inset 1px 2px 4px rgba(255,255,255,.6),0 4px 12px rgba(95,120,255,.5)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600}
+  .pill svg{width:14px;height:14px;stroke:#fff;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;position:relative}
+  .pill span{position:relative}
+
+  .wrap{width:100%;max-width:1040px;margin:0 auto;padding:12px 22px 28px;display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+  .hero .kicker{display:inline-block;margin-bottom:14px}
+  .hero h1{margin:0 0 16px;font-size:clamp(34px,6vw,62px);line-height:1.06;letter-spacing:-1px;font-weight:800;
+    background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.62));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:0 0 18px;max-width:420px;color:var(--muted);line-height:1.65;font-size:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .panel{width:100%;max-width:420px;justify-self:center}
+  .foot{padding:14px 20px 20px;text-align:center;font-size:12px;color:rgba(255,255,255,.45)}
+
+  @media (max-width:820px){
+    .wrap{grid-template-columns:1fr;gap:20px;padding-top:4px}
+    .hero p,.chips{display:none}
+    .hero h1{font-size:32px;margin-bottom:0}
+    .hero .kicker{margin-bottom:10px}
+    .o1{right:-30px;top:12%}.o3{left:-60px}
+  }
+
+  .dots{display:flex;gap:6px;margin-bottom:18px}
+  .dots span{height:6px;width:6px;border-radius:6px;background:rgba(255,255,255,.3);transition:width .45s var(--spring),background .4s}
+  .dots span.on{width:24px;background:#fff}
+  .dots span.done{background:rgba(255,255,255,.75)}
+
+  h2{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.3px}
+  .sub{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.55}
+
+  .step{display:none}
+  .step.active{display:block;animation:stepIn .55s var(--ease)}
+  @keyframes stepIn{from{opacity:0;transform:translate3d(0,18px,0) scale(.98)}to{opacity:1;transform:none}}
+
+  /* แท็บ: ตัวเลื่อนยืดหยุ่นเหมือนหยดน้ำ */
+  .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:20px;margin-bottom:4px}
+  .seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:16px;
+    background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.16));
+    box-shadow:inset 1px 2px 5px rgba(255,255,255,.7),0 4px 12px rgba(0,0,0,.18);
+    transition:transform .55s var(--spring)}
+  .seg[data-m="up"] .ind{transform:translateX(100%)}
+  .seg button{position:relative;border:0;background:none;color:#fff;padding:11px;font:inherit;font-weight:700;cursor:pointer;opacity:.72;transition:opacity .25s}
+  .seg button.on{opacity:1}
+
+  label.l{display:block;margin:14px 2px 7px;font-size:13px;color:var(--muted)}
+  .field{border-radius:22px;overflow:hidden;transition:transform .45s var(--spring),border-color .25s,box-shadow .25s}
+  .field:focus-within{transform:scale(1.02);border-color:rgba(255,255,255,.85)}
+  .field input{position:relative;width:100%;padding:15px 18px;border:0;outline:none;background:transparent;color:#fff;font:inherit;font-size:16px}
+  .field input::placeholder{color:rgba(255,255,255,.48)}
+
+  .btn{position:relative;display:block;width:100%;margin-top:20px;padding:15px;border:0;border-radius:99px;overflow:hidden;
+    font:inherit;font-weight:800;color:#fff;cursor:pointer;
+    background:linear-gradient(145deg,rgba(150,128,255,.98),rgba(80,160,255,.98));
+    box-shadow:inset 2px 3px 7px rgba(255,255,255,.55),inset -3px -5px 10px rgba(30,40,160,.3),0 12px 28px rgba(95,120,255,.45);
+    transition:transform .45s var(--spring),opacity .2s,filter .2s}
+  .btn::after{content:"";position:absolute;left:8%;right:8%;top:3px;height:46%;border-radius:99px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0))}
+  .btn:active{transform:scale(1.04,.93)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
+
+  .btn.ghost{margin-top:12px;font-weight:700;
+    background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.1));
+    box-shadow:inset 2px 3px 7px rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.2)}
+  .btn.ghost::after{opacity:.45}
+  .consent{text-align:center}
+  .consent img{display:block;width:104px;height:104px;margin:6px auto 14px;border-radius:50%;object-fit:cover;
+    border:3px solid rgba(255,255,255,.7);box-shadow:0 14px 34px rgba(0,0,0,.32)}
+  .consent .who{margin:0 0 6px;font-weight:700;font-size:15px;color:rgba(255,255,255,.92)}
+  .msg{min-height:20px;margin-top:12px;text-align:center;font-size:13px}
+  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+  .hint{margin-top:12px;padding:10px 14px;border-radius:16px;font-size:12px;line-height:1.55;color:var(--muted);
+    background:rgba(0,0,0,.2);border:1px dashed rgba(255,255,255,.28);display:none}
+
+  /* โปรไฟล์ */
+  .avatarWrap{display:grid;place-items:center;margin:8px 0 6px}
+  .avatar{position:relative;width:140px;height:140px;cursor:pointer;display:grid;place-items:center;overflow:hidden;
+    border-radius:50%;animation:morph 9s ease-in-out infinite;transition:transform .45s var(--spring)}
+  .avatar:active{transform:scale(.94)}
+  @keyframes morph{
+    0%,100%{border-radius:50%}
+    33%{border-radius:58% 42% 55% 45%/48% 56% 44% 52%}
+    66%{border-radius:44% 56% 42% 58%/56% 44% 58% 42%}
+  }
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+  .avatar.has{animation:none;border-radius:50%}
+  .avatar.has img{display:block}
+  .avatar span.t{position:relative;font-size:13px;color:var(--muted);text-align:center;line-height:1.45;padding:0 14px}
+  .avatar.has span.t{display:none}
+  #file{display:none}
+
+  /* ข้อตกลง */
+  .terms{max-height:190px;overflow:auto;padding:14px 16px;border-radius:22px;font-size:13px;line-height:1.65;color:rgba(255,255,255,.88);
+    background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.16);-webkit-overflow-scrolling:touch}
+  .terms h4{margin:0 0 4px;font-size:14px}
+  .terms p{margin:0 0 10px}
+  .agree{display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer;font-size:14px;user-select:none}
+  .agree input{display:none}
+  .box{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.45);transition:background .3s,transform .45s var(--spring)}
+  .box svg{width:16px;height:16px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .4s var(--ease)}
+  .agree input:checked + .box{background:linear-gradient(135deg,#9a86ff,#5fa8ff);border-color:transparent;transform:scale(1.12)}
+  .agree input:checked + .box svg{stroke-dashoffset:0}
+
+  /* ================= ฉากจบ: รูปโปรไฟล์ → ฟอง → ซูมเป็นติ๊กถูก ================= */
+  .finale{position:fixed;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:16px}
+  body.fin .finale{display:grid}
+  body.fin .page{display:none}
+  .stage{position:relative;width:300px;height:300px}
+  .finAv,.ringChk{position:absolute;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%}
+  .finAv{overflow:hidden;opacity:0;border:3px solid rgba(255,255,255,.7);
+    box-shadow:0 16px 40px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.3);
+    background:linear-gradient(145deg,#9a86ff,#5fa8ff)}
+  .finAv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .finAv.noimg img{display:none}
+  .finAv b{position:absolute;inset:0;display:none;place-items:center;font-size:56px}
+  .finAv.noimg b{display:grid}
+  .ringChk{opacity:0;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(126,240,192,.98),rgba(80,170,255,.98));
+    box-shadow:inset 3px 4px 9px rgba(255,255,255,.6),inset -4px -6px 12px rgba(20,90,140,.25),0 18px 44px rgba(70,200,210,.5)}
+  .ringChk svg{width:64px;height:64px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .ringChk path{stroke-dasharray:1;stroke-dashoffset:1}
+  .bub{position:absolute;left:50%;top:50%;border-radius:50%;display:grid;place-items:center;opacity:0;
+    background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
+    border:1px solid rgba(255,255,255,.55);box-shadow:inset 1px 2px 4px rgba(255,255,255,.7),0 6px 16px rgba(0,0,0,.22)}
+  .bub svg{width:56%;height:56%;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .finTxt{margin:0;min-height:20px;font-size:13px;color:var(--muted);text-align:center}
+  .textbtn{border:0;background:none;color:#fff;font:inherit;font-size:13px;text-decoration:underline;opacity:.75;cursor:pointer}
+
+  @media (prefers-reduced-motion:reduce){
+    .blob,.orb,.avatar{animation:none}.step.active{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="bg">
+  <div class="par" id="par">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  </div>
+  <div class="light" id="light"></div>
+</div>
+
+<div class="page" id="page">
+  <header class="nav glass">
+    <div class="brand"><i>RT</i><span>magicRT</span></div>
+    <div class="pill glass"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>หน้าเข้าสู่ระบบ</span></div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="kicker pill glass"><span>magicRT login</span></div>
+      <h1>บัญชีเดียว<br>เข้าได้ทุกห้อง</h1>
+      <p>สมัครด้วยชื่อผู้ใช้กับรหัสผ่านเท่านั้น ไม่ต้องใช้อีเมล แล้วไปคุยต่อที่ RT Superchat ได้ทันที</p>
+      <div class="chips"><span class="pill glass"><span>ไม่ต้องใช้อีเมล</span></span><span class="pill glass"><span>สมัครไม่ถึงนาที</span></span></div>
+    </section>
+
+    <section class="panel">
+      <div class="dots" id="dots"><span class="on"></span><span></span><span></span></div>
+
+      <!-- 1: บัญชี -->
+      <div class="step active" data-step="1">
+        <h2 id="t1">เข้าสู่ระบบ</h2>
+        <p class="sub" id="s1">ยินดีต้อนรับกลับมา</p>
+        <div class="seg glass" id="seg" data-m="in">
+          <i class="ind"></i>
+          <button id="tabIn" class="on" type="button">เข้าสู่ระบบ</button>
+          <button id="tabUp" type="button">สมัครบัญชี</button>
+        </div>
+        <form id="form" autocomplete="on">
+          <label class="l" for="u">ชื่อผู้ใช้</label>
+          <div class="field glass"><input id="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="a-z 0-9 _ (3-20 ตัว)" required></div>
+          <label class="l" for="p">รหัสผ่าน</label>
+          <div class="field glass"><input id="p" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว" required></div>
+          <button id="go" class="btn" type="submit">เข้าสู่ระบบ</button>
+        </form>
+        <div id="msg1" class="msg"></div>
+        <div id="hint" class="hint">โหมดตัวอย่าง: ยังไม่ได้ใส่คีย์ Supabase กดผ่านได้ทุกหน้าเพื่อดูหน้าตา แต่ยังไม่บันทึกอะไรจริง</div>
+      </div>
+
+      <!-- 2: โปรไฟล์ -->
+      <div class="step" data-step="2">
+        <h2>รูปโปรไฟล์</h2>
+        <p class="sub">เลือกรูปที่อยากให้คนอื่นเห็นในห้องแชต</p>
+        <div class="avatarWrap">
+          <div class="avatar glass" id="avatar"><img id="prev" alt=""><span class="t">แตะเพื่อเลือกรูป</span></div>
+        </div>
+        <input id="file" type="file" accept="image/*">
+        <button id="up" class="btn" type="button" disabled>อัปโหลดและไปต่อ</button>
+        <div id="msg2" class="msg"></div>
+      </div>
+
+      <!-- 3: ข้อตกลง -->
+      <div class="step" data-step="3">
+        <h2>ข้อตกลงการใช้งาน</h2>
+        <p class="sub">อ่านก่อนเริ่มใช้งาน</p>
+        <div class="terms">
+          <h4>1. การใช้งานอย่างเหมาะสม</h4>
+          <p>ห้ามโพสต์เนื้อหาที่ผิดกฎหมาย คุกคาม หมิ่นประมาท หรือละเมิดสิทธิ์ผู้อื่น</p>
+          <h4>2. บัญชีของคุณ</h4>
+          <p>คุณรับผิดชอบรหัสผ่านของตัวเอง ระบบไม่สามารถกู้รหัสผ่านที่ลืมได้</p>
+          <h4>3. เนื้อหาในห้อง</h4>
+          <p>เจ้าของห้องและผู้ดูแลแพลตฟอร์มมีสิทธิ์ลบข้อความ นำสมาชิกออก หรือระงับบัญชีที่ฝ่าฝืนกติกา</p>
+          <h4>4. ข้อมูลของคุณ</h4>
+          <p>เราเก็บชื่อผู้ใช้ รูปโปรไฟล์ และข้อความที่คุณส่ง เพื่อให้บริการแชตเท่านั้น</p>
+          <h4>5. การเปลี่ยนแปลง</h4>
+          <p>ข้อตกลงนี้อาจมีการปรับปรุง โดยจะแจ้งให้ทราบในแพลตฟอร์ม</p>
+        </div>
+        <label class="agree"><input id="agree" type="checkbox"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>ฉันอ่านและยอมรับข้อตกลง</span></label>
+        <button id="acc" class="btn" type="button" disabled>ตกลง</button>
+        <div id="msg3" class="msg"></div>
+      </div>
+
+      <!-- 5: ขออนุญาต (ตอนล็อกอินค้างอยู่แล้ว) -->
+      <div class="step consent" data-step="5">
+        <img id="cAv" alt="">
+        <h2 id="cTitle">ขออนุญาต</h2>
+        <p class="who" id="cName"></p>
+        <p class="sub" id="cSub"></p>
+        <button id="cOk" class="btn" type="button">อนุญาต</button>
+        <button id="cSwitch" class="btn ghost" type="button">ใช้บัญชีอื่น</button>
+        <div id="msg5" class="msg"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">magicRT login · บัญชีกลางของ RT Superchat</footer>
+</div>
+
+<!-- ฉากจบ -->
+<div class="finale" id="finale">
+  <div class="stage" id="stage">
+    <div class="bubs" id="bubs"></div>
+    <div class="ringChk" id="finChk"><svg viewBox="0 0 24 24"><path id="chkPath" pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 8"/></svg></div>
+    <div class="finAv" id="finAv"><img id="finImg" alt=""><b id="finLetter"></b></div>
+  </div>
+  <p class="finTxt" id="finTxt"></p>
+  <button id="replay" class="textbtn" hidden>เล่นอีกครั้ง</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ====== ตั้งค่า (แก้ 3 บรรทัดนี้) ======
+  const SUPABASE_URL = "https://uqbgwwqhkiduroryhhxl.supabase.co";
+  const ANON_KEY     = "sb_publishable_4aapfeMNsRKaI8nMkXjcQA__TRV-VWs";   // publishable key (เปิดเผยได้ ห้ามใส่ secret key)
+  // รายชื่อเว็บที่อนุญาตให้ส่งกลับ อยู่ในตาราง "apps" ใน Supabase (เพิ่มเว็บใหม่ไม่ต้องแก้ไฟล์นี้)
+  // =====================================
+
+  const FAKE_DOMAIN = "rtsuperchat.app";
+  const $ = id => document.getElementById(id);
+  const ready = !!(SUPABASE_URL && ANON_KEY && window.supabase);
+  const sb = ready ? supabase.createClient(SUPABASE_URL, ANON_KEY) : null;
+  const reduceMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (!ready) $("hint").style.display = "block";
+
+  // เครื่องแรมน้อย/CPU น้อย หรือใส่ ?lite ท้ายลิงก์ → ปิดเบลอกระจกเพื่อไม่ให้แลค
+  if ((navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      /[?&]lite\b/.test(location.search)) document.body.classList.add("lite");
+
+  const S = { mode:"in", session:null, uid:null, blob:null, localAvatar:null, avatarUrl:null };
+  const say = (id, t, k) => { const m = $(id); m.textContent = t || ""; m.className = "msg " + (k || ""); };
+
+  /* ---------- เว็บปลายทาง: รับจาก ?redirect= และต้องอยู่ในตาราง apps เท่านั้น ---------- */
+  const redirectParam = new URLSearchParams(location.search).get("redirect");
+  let APPS = [], TARGET = null;   // TARGET = เว็บที่จะพากลับไปหลังล็อกอิน
+  function resolveTarget(){
+    TARGET = null;
+    if (redirectParam) {
+      try {
+        const u = new URL(redirectParam); u.hash = "";
+        const app = APPS.find(a => a.origin === u.origin);   // ต้องตรงโดเมนเป๊ะ
+        if (app) TARGET = { url:u.href, app };
+      } catch (e) {}
+    } else {
+      const app = APPS.find(a => a.is_default);               // ไม่มี redirect → ใช้เว็บ default
+      if (app) TARGET = { url:app.origin + "/", app };
+    }
+  }
+
+  /* ---------- แสงพื้นหลังขยับตามนิ้ว/เมาส์ (ถ้าไม่แตะ จะลอยเอง) ---------- */
+  (function(){
+    if (reduceMotion) return;
+    const light = $("light"), par = $("par");
+    let W = innerWidth, H = innerHeight, tx = W*.6, ty = H*.4, x = tx, y = ty, last = 0;
+    addEventListener("resize", () => { W = innerWidth; H = innerHeight; });
+    const move = e => { tx = e.clientX; ty = e.clientY; last = performance.now(); };
+    addEventListener("pointermove", move, { passive:true });
+    addEventListener("pointerdown", move, { passive:true });
+    (function tick(t){
+      if (t - last > 2500) { tx = W*(.5 + .32*Math.sin(t/3100)); ty = H*(.45 + .3*Math.cos(t/2300)); }
+      x += (tx - x)*.05; y += (ty - y)*.05;
+      light.style.transform = "translate3d(" + (x-320) + "px," + (y-320) + "px,0)";
+      par.style.transform   = "translate3d(" + ((W/2 - x)*.04) + "px," + ((H/2 - y)*.04) + "px,0)";
+      requestAnimationFrame(tick);
+    })(0);
+  })();
+
+  /* ---------- สลับขั้นตอน ---------- */
+  function show(n){
+    if (n === 4) return runFinale(S.avatarUrl || S.localAvatar);
+    document.querySelectorAll(".step").forEach(s => s.classList.toggle("active", +s.dataset.step === n));
+    [...$("dots").children].forEach((d,i) => { d.classList.toggle("on", i === n-1); d.classList.toggle("done", i < n-1); });
+    $("dots").style.visibility = n === 5 ? "hidden" : "visible";
+    scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  /* ---------- ขั้น 1: เข้าสู่ระบบ / สมัคร ---------- */
+  function setMode(m){
+    S.mode = m;
+    $("seg").dataset.m = m;
+    $("tabIn").classList.toggle("on", m === "in");
+    $("tabUp").classList.toggle("on", m === "up");
+    $("go").textContent = m === "in" ? "เข้าสู่ระบบ" : "สมัครบัญชี";
+    $("t1").textContent = m === "in" ? "เข้าสู่ระบบ" : "สร้างบัญชีใหม่";
+    $("s1").textContent = m === "in" ? "ยินดีต้อนรับกลับมา" : "ใช้แค่ชื่อผู้ใช้กับรหัสผ่าน";
+    $("p").autocomplete = m === "in" ? "current-password" : "new-password";
+    say("msg1","");
+  }
+  $("tabIn").onclick = () => setMode("in");
+  $("tabUp").onclick = () => setMode("up");
+
+  const toEmail = u => u.toLowerCase() + "@" + FAKE_DOMAIN;
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const u = $("u").value.trim().toLowerCase(), p = $("p").value;
+    if (!/^[a-z0-9_]{3,20}$/.test(u)) return say("msg1","ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ ยาว 3-20 ตัว","err");
+    if (p.length < 8) return say("msg1","รหัสผ่านต้องมีอย่างน้อย 8 ตัว","err");
+    if (!ready) return show(2);               // โหมดตัวอย่าง
+
+    $("go").disabled = true; say("msg1","กำลังดำเนินการ...");
+    try {
+      const res = S.mode === "up"
+        ? await sb.auth.signUp({ email: toEmail(u), password: p, options:{ data:{ username:u } } })
+        : await sb.auth.signInWithPassword({ email: toEmail(u), password: p });
+      if (res.error) throw res.error;
+      if (!res.data.session) return say("msg1","ยังไม่มี session: ตรวจว่าปิด Confirm email ใน Supabase แล้ว","err");
+      S.session = res.data.session; S.uid = S.session.user.id;
+      say("msg1","");
+      await route();
+    } catch (err) {
+      const t = (err.message || "").toLowerCase();
+      say("msg1", t.includes("already") ? "ชื่อนี้ถูกใช้แล้ว" :
+                  t.includes("invalid login") ? "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" : err.message, "err");
+    } finally { $("go").disabled = false; }
+  });
+
+  // คนเก่าที่ครบแล้วเข้าฉากจบเลย คนที่ยังไม่ครบไปขั้นที่ขาด
+  async function route(){
+    const { data, error } = await sb.from("profiles").select("username,avatar_url,terms_accepted_at").eq("id", S.uid).maybeSingle();
+    if (error || !data) return say("msg1","ไม่พบโปรไฟล์ ให้รัน setup.sql ใน Supabase ก่อน","err");
+    S.avatarUrl = data.avatar_url; S.username = data.username;
+    if (!data.avatar_url) return show(2);
+    if (!data.terms_accepted_at) return show(3);
+    show(4);
+  }
+
+  /* ---------- ขั้น 2: อัปโหลดรูป ---------- */
+  $("avatar").onclick = () => $("file").click();
+  $("file").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const size = 256, c = document.createElement("canvas"); c.width = c.height = size;
+      const s = Math.min(img.width, img.height), sx = (img.width - s)/2, sy = (img.height - s)/2;
+      c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, size, size);
+      S.localAvatar = c.toDataURL("image/jpeg", .85);
+      $("prev").src = S.localAvatar; $("avatar").classList.add("has");
+      c.toBlob(b => { S.blob = b; $("up").disabled = false; }, "image/jpeg", .85);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => say("msg2","เปิดรูปนี้ไม่ได้ ลองรูปอื่น","err");
+    img.src = URL.createObjectURL(f);
+  });
+
+  $("up").onclick = async () => {
+    if (!S.blob) return;
+    if (!ready) return show(3);               // โหมดตัวอย่าง
+    $("up").disabled = true; say("msg2","กำลังอัปโหลด...");
+    try {
+      const path = S.uid + "/avatar.jpg";
+      const up = await sb.storage.from("avatars").upload(path, S.blob, { upsert:true, contentType:"image/jpeg" });
+      if (up.error) throw up.error;
+      const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+      const r = await sb.from("profiles").update({ avatar_url:url }).eq("id", S.uid);
+      if (r.error) throw r.error;
+      S.avatarUrl = url; say("msg2",""); show(3);
+    } catch (err) { say("msg2", err.message, "err"); }
+    finally { $("up").disabled = false; }
+  };
+
+  /* ---------- ขั้น 3: ข้อตกลง ---------- */
+  $("agree").addEventListener("change", () => $("acc").disabled = !$("agree").checked);
+  $("acc").onclick = async () => {
+    if (!ready) return show(4);               // โหมดตัวอย่าง
+    $("acc").disabled = true; say("msg3","กำลังบันทึก...");
+    try {
+      const r = await sb.from("profiles").update({ terms_accepted_at:new Date().toISOString() }).eq("id", S.uid);
+      if (r.error) throw r.error;
+      say("msg3",""); show(4);
+    } catch (err) { say("msg3", err.message, "err"); $("acc").disabled = false; }
+  };
+
+  /* ---------- ฉากจบ: โปรไฟล์ → ฟองสุ่มรอบๆ → ยุบเข้าหา → ซูมเป็นติ๊กถูก → ไปห้องแชต ---------- */
+  const rand = (a,b) => a + Math.random()*(b-a);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const run  = (el, kf, o) => el.animate(kf, Object.assign({ fill:"both" }, o)).finished;
+  let finRunning = false;
+
+  async function runFinale(url){
+    if (finRunning) return; finRunning = true;
+    const page = $("page"), av = $("finAv"), chk = $("finChk"), bubs = $("bubs"), path = $("chkPath");
+    $("replay").hidden = true; $("finTxt").textContent = "";
+
+    [av, chk, path, ...bubs.children].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    bubs.innerHTML = "";
+    av.style.opacity = 0; chk.style.opacity = 0;
+    if (url) { $("finImg").src = url; av.classList.remove("noimg"); }
+    else { av.classList.add("noimg"); $("finLetter").textContent = ((S.username || $("u").value || "R")[0]).toUpperCase(); }
+
+    if (!document.body.classList.contains("fin")) {
+      if (!reduceMotion) await page.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.96)"}],
+                                            { duration:450, easing:"ease-in", fill:"forwards" }).finished;
+      document.body.classList.add("fin");
+    }
+
+    if (reduceMotion) {
+      chk.style.opacity = 1; path.style.strokeDashoffset = 0; await wait(900);
+    } else {
+      // 1) รูปโปรไฟล์เด้งขึ้น
+      await run(av, [{transform:"scale(.3)",opacity:0},{transform:"scale(1)",opacity:1}], { duration:650, easing:"cubic-bezier(.3,1.5,.5,1)" });
+
+      // 2) ฟองกลมเล็กๆ ที่มีติ๊กถูก โผล่ออกมาตามมุมสุ่มรอบรูป
+      const n = 8, items = [];
+      for (let i = 0; i < n; i++) {
+        const size = rand(18,36), ang = (i/n)*Math.PI*2 + rand(-.35,.35), dist = rand(98,138);
+        const b = document.createElement("div"); b.className = "bub";
+        b.style.cssText = "width:" + size + "px;height:" + size + "px;margin:" + (-size/2) + "px 0 0 " + (-size/2) + "px";
+        b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
+        bubs.appendChild(b);
+        items.push({ b, dx:Math.cos(ang)*dist, dy:Math.sin(ang)*dist });
+      }
+      await Promise.all(items.map((o,i) => run(o.b,
+        [{transform:"translate(0,0) scale(0)",opacity:0},{transform:"translate(" + o.dx + "px," + o.dy + "px) scale(1)",opacity:1}],
+        { duration:560, delay:i*70, easing:"cubic-bezier(.3,1.4,.5,1)" })));
+      await wait(380);
+
+      // 3) ฟองยุบเข้าหารูป เหมือนหยดน้ำรวมตัว แล้วรูปบีบนิดนึง
+      await Promise.all(items.map((o,i) => run(o.b,
+        [{transform:"translate(" + o.dx + "px," + o.dy + "px) scale(1)",opacity:1},{transform:"translate(0,0) scale(.15)",opacity:0}],
+        { duration:520, delay:i*35, easing:"cubic-bezier(.6,0,.35,1)" })));
+      await run(av, [{transform:"scale(1)"},{transform:"scale(1.14,.9)"},{transform:"scale(.94,1.08)"},{transform:"scale(1)"}], { duration:520, easing:"ease-out" });
+
+      // 4) รูปซูมเข้าจนจางหาย กลายเป็นวงกลมติ๊กถูก
+      av.animate([{transform:"scale(1)",opacity:1},{transform:"scale(1.9)",opacity:0}],
+                 { duration:700, easing:"cubic-bezier(.5,0,.2,1)", fill:"forwards" });
+      await wait(260);
+      await run(chk, [{transform:"scale(.55)",opacity:0},{transform:"scale(1)",opacity:1}], { duration:520, easing:"cubic-bezier(.3,1.4,.5,1)" });
+      await run(path, [{strokeDashoffset:1},{strokeDashoffset:0}], { duration:420, easing:"ease-out" });
+      await wait(900);
+    }
+
+    finRunning = false;
+    if (ready && S.session) {
+      if (!TARGET) return $("finTxt").textContent = redirectParam
+        ? "ลิงก์ที่ส่งมาไม่อยู่ในรายการเว็บที่อนุญาต (ตาราง apps)"
+        : "ล็อกอินสำเร็จ แต่ยังไม่มีเว็บ default ในตาราง apps";
+      // ส่ง token ไปกับ # (fragment) เพื่อไม่ให้ถูกส่งไปที่เซิร์ฟเวอร์
+      location.href = TARGET.url + "#access_token=" + encodeURIComponent(S.session.access_token) +
+                      "&refresh_token=" + encodeURIComponent(S.session.refresh_token);
+    } else {
+      $("finTxt").textContent = "โหมดตัวอย่าง: ตรงนี้จะพาไปเว็บแชตอัตโนมัติ";
+      $("replay").hidden = false;
+    }
+  }
+  $("replay").onclick = () => runFinale(S.avatarUrl || S.localAvatar);
+
+  /* ---------- หน้าขออนุญาต (ตอนล็อกอินค้างอยู่แล้ว) ---------- */
+  function showConsent(p){
+    S.username = p.username; S.avatarUrl = p.avatar_url;
+    $("cAv").src = p.avatar_url; $("cName").textContent = "@" + p.username;
+    if (TARGET) {
+      $("cTitle").textContent = TARGET.app.name + " ขอใช้บัญชีของคุณ";
+      $("cSub").textContent = "เมื่ออนุญาต จะพากลับไปที่ " + new URL(TARGET.url).host;
+      $("cOk").style.display = "block";
+    } else {
+      $("cTitle").textContent = "คุณล็อกอินอยู่แล้ว";
+      $("cSub").textContent = redirectParam
+        ? "ลิงก์ที่ส่งมาไม่อยู่ในรายการเว็บที่อนุญาต"
+        : "เปิดเว็บที่ต้องการ แล้วระบบจะพามาขออนุญาตที่นี่";
+      $("cOk").style.display = "none";
+    }
+    show(5);
+  }
+  $("cOk").onclick = async () => {
+    $("cOk").disabled = true; say("msg5","กำลังเตรียมการเข้าสู่ระบบ...");
+    try {
+      const r = await sb.auth.refreshSession();      // ขอ token ใหม่ที่อายุเต็มก่อนส่งต่อ
+      if (r.error || !r.data.session) throw (r.error || new Error("session หมดอายุ"));
+      S.session = r.data.session; say("msg5",""); show(4);
+    } catch (err) {
+      await sb.auth.signOut({ scope:"local" }); S.session = null;
+      show(1); say("msg1","เซสชันหมดอายุ กรุณาล็อกอินใหม่","err");
+    } finally { $("cOk").disabled = false; }
+  };
+  $("cSwitch").onclick = async () => {
+    await sb.auth.signOut({ scope:"local" }); S.session = null; say("msg5",""); show(1);
+  };
+
+  /* ---------- เปิดหน้าครั้งแรก: โหลดรายชื่อเว็บที่อนุญาต + เช็กว่าล็อกอินค้างอยู่ไหม ---------- */
+  (async function init(){
+    if (!ready) return;
+    try {
+      const { data:apps } = await sb.from("apps").select("name,origin,is_default");
+      APPS = apps || [];
+    } catch (e) {}
+    resolveTarget();
+    if (redirectParam && !TARGET) say("msg1","ลิงก์ที่ส่งมาไม่อยู่ในรายการเว็บที่อนุญาต","err");
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return;
+    S.session = data.session; S.uid = data.session.user.id;
+    const { data:p } = await sb.from("profiles").select("username,avatar_url,terms_accepted_at").eq("id", S.uid).maybeSingle();
+    if (p && p.avatar_url && p.terms_accepted_at) showConsent(p);
+    else if (p) await route();
+  })();
+</script>
+</body>
+</html>
