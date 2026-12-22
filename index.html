@@ -538,6 +538,204 @@
   .setrow .t{flex:1;min-width:0}.setrow .t small{display:block;color:var(--mut);font-size:12px}
   @media (prefers-reduced-motion:reduce){html[data-motion=on] .m.nw,html[data-motion=on] .dlg{animation:none}}
 
+  /* =====================================================================
+     v4 : ปุ่มกระจกขุ่นเรืองแสงตอนกดค้าง / หน้าตั้งค่าเต็มจอ / ตัวแก้ไขบทบาท-ช่อง / ขัดเกลา UI
+     ===================================================================== */
+  @property --glow{syntax:"<number>";inherits:false;initial-value:0}
+  :root{--hold-t:1.15s}
+
+  /* ---------- ปุ่ม: กระจกขุ่น (frosted) ไม่เงาจัด ---------- */
+  .btn,.ib,.seg button,.chipbtn{--gx:50%;--gy:50%;--glow:0}
+  .btn{
+    border:1px solid color-mix(in srgb,var(--tx) 15%,transparent);
+    background-color:color-mix(in srgb,var(--tx) 8%,transparent);
+    background-image:radial-gradient(circle at var(--gx) var(--gy),color-mix(in srgb,var(--ac) calc(var(--glow) * 75%),transparent) 0,transparent calc(18% + var(--glow) * 78%));
+    -webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 16%,transparent),0 6px 14px -10px rgba(0,0,0,.55);
+    transition:transform .5s var(--spring),box-shadow .35s var(--soft),--glow .35s var(--soft),background-color .2s,border-color .2s,filter .2s;
+  }
+  .btn::before{display:none}
+  .btn,.ib{overflow:hidden}
+  .btn:hover{transform:translateY(-1px);filter:none;background-color:color-mix(in srgb,var(--tx) 12%,transparent)}
+  .btn:active,.btn.holding{transform:scale(.955)}
+  .btn.pri{
+    color:var(--acx);border-color:color-mix(in srgb,var(--ac) 55%,#fff 20%);
+    background-color:color-mix(in srgb,var(--ac) 82%,transparent);
+    background-image:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,calc(var(--glow) * .6)) 0,transparent calc(18% + var(--glow) * 80%));
+  }
+  .btn.pri:hover{background-color:color-mix(in srgb,var(--ac) 92%,transparent)}
+  .btn.dn{
+    color:#fff;border-color:color-mix(in srgb,var(--dn) 60%,#fff 20%);
+    background-color:color-mix(in srgb,var(--dn) 78%,transparent);
+    background-image:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,calc(var(--glow) * .5)) 0,transparent calc(18% + var(--glow) * 80%));
+  }
+  .btn.dn:hover{background-color:color-mix(in srgb,var(--dn) 90%,transparent)}
+  .btn.line{background-color:transparent;box-shadow:none}
+  .btn.line:hover{background-color:color-mix(in srgb,var(--tx) 8%,transparent)}
+  .ib{
+    background-image:radial-gradient(circle at var(--gx) var(--gy),color-mix(in srgb,var(--ac) calc(var(--glow) * 70%),transparent) 0,transparent calc(15% + var(--glow) * 80%));
+    transition:transform .5s var(--spring),box-shadow .35s var(--soft),--glow .35s var(--soft),background-color .18s,color .15s;
+  }
+  .ib:hover,.ib.on{background-color:color-mix(in srgb,var(--tx) 11%,transparent);background-image:radial-gradient(circle at var(--gx) var(--gy),color-mix(in srgb,var(--ac) calc(var(--glow) * 70%),transparent) 0,transparent calc(15% + var(--glow) * 80%));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent)}
+  .ib:active,.ib.holding{transform:scale(.88)}
+
+  /* กดค้าง: แสงสะสมจากจุดที่แตะ ค่อยๆ ขยายและสว่างขึ้น */
+  .holding{
+    --glow:1;
+    transition:transform .6s var(--spring),box-shadow var(--hold-t) var(--soft),--glow var(--hold-t) cubic-bezier(.25,.6,.2,1)!important;
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 70%,transparent),0 0 30px 3px color-mix(in srgb,var(--ac) 55%,transparent),inset 0 0 20px color-mix(in srgb,var(--ac) 38%,transparent)!important;
+  }
+  .btn.pri.holding{box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 34px 4px color-mix(in srgb,var(--ac) 80%,transparent),inset 0 0 18px rgba(255,255,255,.35)!important}
+  .btn.dn.holding{box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 30px 3px color-mix(in srgb,var(--dn) 75%,transparent),inset 0 0 16px rgba(255,255,255,.25)!important}
+  .rel{animation:relpulse .65s var(--spring)}
+  @keyframes relpulse{0%{filter:brightness(1.35)}100%{filter:none}}
+  .rip{position:absolute;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--ac) 55%,transparent);transform:translate(-50%,-50%) scale(0);animation:rip .7s var(--soft) forwards;z-index:0}
+  @keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+  html[data-glass=off] .btn{background-image:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  html[data-glass=off] .holding{box-shadow:none!important}
+
+  /* ---------- ปุ่มส่ง + ช่องพิมพ์ตอบสนองต่อเนื่อง ---------- */
+  .cmpwrap{transition:box-shadow .5s var(--soft),border-color .3s,transform .5s var(--spring)}
+  .cmpwrap:focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent),0 10px 30px -14px color-mix(in srgb,var(--ac) 55%,transparent)}
+  .cmpwrap.sent{animation:sentp .55s var(--spring)}
+  @keyframes sentp{0%{transform:scale(1)}30%{transform:scale(.985);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 70%,transparent),0 0 32px color-mix(in srgb,var(--ac) 60%,transparent)}100%{transform:scale(1)}}
+  .cmpbox .send{width:42px;height:38px;padding:0;border-radius:12px}
+  .cmpbox .send:disabled{opacity:.45}
+  .cmpbox .send .ico{transition:transform .5s var(--spring)}
+  .cmpbox .send:hover .ico{transform:translate(2px,-2px) rotate(-8deg)}
+  .m.pend{position:relative}
+  .m.pend::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:200% 100%;animation:sweep 1s linear infinite;opacity:.7}
+  @keyframes sweep{from{background-position:200% 0}to{background-position:-200% 0}}
+  .m.ok{animation:okp .6s var(--spring)}
+  @keyframes okp{0%{background:color-mix(in srgb,var(--ac) 16%,transparent)}100%{background:transparent}}
+
+  /* ---------- หน้าตั้งค่าเต็มจอ ---------- */
+  .fs{position:fixed;inset:0;z-index:40;display:grid;grid-template-columns:clamp(240px,25vw,320px) minmax(0,1fr);background:var(--bg);animation:fsin .45s var(--soft)}
+  .fs.out{animation:fsout .24s ease forwards;pointer-events:none}
+  @keyframes fsin{from{opacity:0;transform:translateY(14px) scale(1.012)}to{opacity:1;transform:none}}
+  @keyframes fsout{to{opacity:0;transform:translateY(10px) scale(.99)}}
+  .fs-nav{background:var(--p1);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+  .fs-nav .top{display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 16px 12px}
+  .fs-nav .top .t{min-width:0}.fs-nav .top b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fs-nav .top small{color:var(--mut)}
+  .fs-nav .list{flex:1;overflow-y:auto;padding:4px 10px 18px}
+  .fs-nav .g{padding:16px 12px 6px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.03em}
+  .fs-nav .it{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;margin-bottom:2px;border:0;border-radius:10px;background:none;color:var(--mut);text-align:left;position:relative;
+    transition:background .2s,color .2s,transform .45s var(--spring)}
+  .fs-nav .it:hover{background:var(--hov);color:var(--tx)}
+  .fs-nav .it:active{transform:scale(.97)}
+  .fs-nav .it.on{background:color-mix(in srgb,var(--ac) 16%,var(--p2));color:var(--tx)}
+  .fs-nav .it.on::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--ac);animation:bar .4s var(--spring)}
+  @keyframes bar{from{transform:scaleY(0)}to{transform:none}}
+  .fs-nav .it .ico{opacity:.8}
+  .fs-nav .foot{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .fs-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .fs-bar{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) clamp(14px,3vw,32px) 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .fs-bar .grow{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fs-bar kbd{font:inherit;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+  .fs-body{flex:1;overflow-y:auto;padding:28px clamp(16px,4vw,48px) 96px!important;scroll-behavior:smooth}
+  .fs-body>.in{max-width:880px;margin:0 auto;animation:secin .4s var(--soft)}
+  @keyframes secin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .fs .bkb{display:none}
+  .fs .savebar{position:sticky;bottom:-12px;margin:18px -4px 0;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--p1) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    display:flex;gap:10px;align-items:center;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);animation:secin .35s var(--spring);z-index:3}
+  .fs .savebar .grow{flex:1;color:var(--mut);font-size:13px}
+  @media (max-width:800px){
+    .fs{grid-template-columns:minmax(0,1fr)}
+    .fs[data-sv="nav"] .fs-main{display:none}
+    .fs[data-sv="content"] .fs-nav{display:none}
+    .fs .bkb{display:inline-flex}.fs .desk{display:none}
+    .fs-nav .it{padding:14px 14px;font-size:15px;background:var(--p2);margin-bottom:6px;border-radius:12px}
+    .fs-nav .it::after{content:"›";margin-left:auto;opacity:.5;font-size:18px}
+    .fs-nav .it.on{background:var(--p2)} .fs-nav .it.on::before{display:none}
+    .fs-body{padding:18px 14px 90px!important}
+  }
+
+  /* ---------- ตัวแก้ไขบทบาท ---------- */
+  .rsplit{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+  .rsplit .rlist{position:sticky;top:0;display:flex;flex-direction:column;gap:4px}
+  .rli{display:flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:12px;transition:background .2s,border-color .2s}
+  .rli:hover{background:var(--hov)}
+  .rli.on{background:var(--p2);border-color:var(--line)}
+  .rli .sel{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:none;color:var(--tx);text-align:left;transition:transform .45s var(--spring)}
+  .rli .sel:active{transform:scale(.97)}
+  .rli .sel i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
+  .rli .sel .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rli .sel small{color:var(--mut)}
+  .rli .mv{display:flex;flex-direction:column;gap:2px;padding-right:6px}
+  .rli .mv button{width:24px;height:18px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);font-size:11px}
+  .rli .mv button:hover{background:var(--p3);color:var(--tx)}
+  .rli .mv button:disabled{opacity:.25}
+  .red .rh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .red .rh .sw0{width:38px;height:38px;border-radius:12px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  .red .rh .t{flex:1;min-width:0}.red .rh .t b{font-size:18px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.red .rh .t small{color:var(--mut)}
+  .red .colors{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .red .colors button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;transition:transform .5s var(--spring),border-color .2s}
+  .red .colors button:hover{transform:scale(1.15)}.red .colors button.on{border-color:var(--tx);transform:scale(1.1)}
+  .red .colors input[type=color]{width:34px;height:34px;padding:0;border:0;background:none}
+  .red .pgh{display:flex;align-items:center;gap:8px;padding:16px 0 4px;color:var(--mut);font-size:12px;font-weight:700}
+  .red .pgh .grow{flex:1}
+  .red .perm{animation:secin .3s var(--soft) both}
+  .red .dzone{margin-top:26px;padding:14px 16px;border:1px dashed color-mix(in srgb,var(--dn) 50%,transparent);border-radius:14px}
+  .red .dzone h4{margin:0 0 6px;color:var(--dn)}
+  .red .hint{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--p2);color:var(--mut);font-size:13px;margin-bottom:12px}
+  .red .mem{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line)}
+  .red .mem .t{flex:1;min-width:0}.red .mem .t small{display:block;color:var(--mut)}
+  @media (max-width:800px){
+    .rsplit{grid-template-columns:minmax(0,1fr)}
+    .rsplit[data-rv="list"] .red{display:none}
+    .rsplit[data-rv="edit"] .rlist{display:none}
+    .fs .rbk{display:inline-flex!important}
+  }
+  .rbk{display:none!important;margin-bottom:12px}
+
+  /* ---------- ช่องและหมวดหมู่ v4 ---------- */
+  .ccat{border:1px solid var(--line);border-radius:16px;background:var(--p1);margin-bottom:14px;overflow:hidden;animation:secin .35s var(--soft) both}
+  .ccat>.chd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--p2)}
+  .ccat>.chd .ar{border:0;background:none;color:var(--mut);width:28px;height:28px;border-radius:8px;transition:transform .35s var(--spring)}
+  .ccat.cl>.chd .ar{transform:rotate(-90deg)}
+  .ccat>.chd .n{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ccat>.chd .n small{color:var(--mut);font-weight:400;margin-left:8px}
+  .ccat .cbody{padding:8px;display:grid;gap:6px}
+  .ccat.cl .cbody{display:none}
+  .ccat .none{padding:14px;color:var(--mut);text-align:center;font-size:13px}
+  .ccat .chrow{margin:0;transition:transform .4s var(--spring),border-color .2s}
+  .ccat .chrow:hover{transform:translateX(3px);border-color:var(--p4)}
+  .ccat .chrow .t{cursor:pointer}
+
+  /* ---------- สถานะโหลด / หน้าว่าง ---------- */
+  .sk{display:flex;gap:12px;padding:10px 16px}
+  .sk .a{width:38px;height:38px;border-radius:50%;flex:none}
+  .sk .l{flex:1;display:grid;gap:8px;align-content:start}
+  .sk i{display:block;height:11px;border-radius:6px}
+  .sk .a,.sk i{background:linear-gradient(90deg,var(--p2) 25%,var(--p3) 50%,var(--p2) 75%);background-size:200% 100%;animation:shim 1.3s linear infinite}
+  @keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+  .hero0{margin:auto;max-width:420px;text-align:center;padding:40px 24px;display:grid;gap:12px;justify-items:center;animation:secin .5s var(--soft)}
+  .hero0 .logo{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--acx);
+    background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 18px 40px -16px var(--ac);animation:float 4s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-6px)}}
+  .hero0 h2{margin:6px 0 0}.hero0 p{margin:0;color:var(--mut)}
+  .hero0 .row{justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .kbd{display:inline-block;min-width:24px;padding:2px 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--p2);font-size:12px;text-align:center}
+  .sc{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .sc .t{flex:1}.sc .k{display:flex;gap:4px}
+
+  /* ---------- เปลี่ยนหน้าบนมือถือ + แผ่นล่าง (bottom sheet) ---------- */
+  #app.vt #main,#app.vt #chs{animation:vslide .38s var(--soft)}
+  @keyframes vslide{from{opacity:.4;transform:translateX(24px)}to{opacity:1;transform:none}}
+  @media (max-width:700px){
+    .ov{place-items:end center;padding:0}
+    .ov .dlg{max-width:none;width:100%;border-radius:22px 22px 0 0;max-height:92dvh;animation:sheet .45s var(--soft);padding-bottom:env(safe-area-inset-bottom)}
+    .ov .dlg.wide{height:92dvh}
+    @keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+    .ov .dlg::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--p4);margin:8px auto 0;flex:none}
+    .pop{border-radius:16px}
+    .cmp{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  }
+  .ch,.mb,.sbw .sb{transition:transform .45s var(--spring),background .2s,color .2s,border-radius .25s}
+  .ch:active,.mb:active{transform:scale(.97)}
+  .ch.on{box-shadow:inset 3px 0 0 var(--ac)}
+
 </style>
 </head>
 <body>
@@ -1115,6 +1313,10 @@
 
   async function loadMessages(older, mode){
     const cid = S.cid; if (!cid) return;
+    if (!older && !S.msgs.length) { S.loading = true; renderMsgs("bottom"); }
+    try { await loadMessages0(older, mode, cid); } finally { if (S.loading) { S.loading = false; if (S.cid === cid) renderMsgs("auto"); } }
+  }
+  async function loadMessages0(older, mode, cid){
     let q = sb.from("server_messages").select(MCOLS).eq("channel_id", cid).order("created_at", { ascending:false }).limit(60);
     if (older && S.msgs[0]) q = q.lt("created_at", S.msgs[0].created_at);
     const { data, error } = await q;
@@ -1130,9 +1332,10 @@
     if (S.cid !== cid) return;
     if (S.jump && !S.msgs.some(x => x.id === S.jump)) {
       const t = await sb.from("server_messages").select(MCOLS).eq("id", S.jump).maybeSingle();
-      if (t.data && t.data.channel_id === cid) return loadAround(t.data);
+      if (t.data && t.data.channel_id === cid) { S.loading = false; return loadAround(t.data); }
       S.jump = null;
     }
+    S.loading = false;
     renderMsgs(older ? "keep" : (S.jump ? "jump" : (mode || "bottom")));
   }
   async function loadAround(m){
@@ -1431,10 +1634,11 @@
     const prevH = box.scrollHeight, prevT = box.scrollTop;
     box.replaceChildren();
     if (!S.cid) {
-      box.append(h("div",{class:"empty"}, S.srv ? "เซิร์ฟเวอร์นี้ยังไม่มีช่องข้อความ" : "ยังไม่ได้เลือกเซิร์ฟเวอร์"));
+      box.append(emptyMain());
       return;
     }
     if (S.hasMore) box.append(h("button",{class:"more",type:"button",text:"โหลดข้อความเก่ากว่านี้",onclick:() => loadMessages(true)}));
+    else if (S.loading && !S.msgs.length) box.append(skeletonEl());
     else box.append(introEl());
     let last = null;
     allMsgs().filter(m => !isExpired(m)).forEach(m => {
@@ -1500,6 +1704,7 @@
   function sendFx(){
     const b = document.querySelector(".cmpbox .send"); if (!b) return;
     b.classList.remove("fly"); void b.offsetWidth; b.classList.add("fly");
+    const w = b.closest(".cmpwrap"); if (w) { w.classList.remove("sent"); void w.offsetWidth; w.classList.add("sent"); }
   }
 
   /* ---------- ข้อความของบอท (เห็นเฉพาะตัวเอง) ---------- */
@@ -1626,7 +1831,7 @@
   /* ================= วาดหน้าจอ ================= */
   function renderAll(){ renderRail(); renderChannels(); renderHeader(); renderComposer(); renderMembers(); if (!S.msgs.length || !S.cid) renderMsgs(); else renderMsgs(); applyView(); }
   function applyView(){ $("app").dataset.view = S.view; }
-  function setView(v){ S.view = v; applyView(); }
+  function setView(v){ const ch = S.view !== v; S.view = v; applyView(); if (ch && innerWidth <= 900) { const a = $("app"); a.classList.remove("vt"); void a.offsetWidth; a.classList.add("vt"); } }
 
   function renderRail(){
     const rail = $("rail"); rail.replaceChildren();
@@ -1697,7 +1902,7 @@
     const mh = $("mh"); mh.replaceChildren();
     const ch = S.channels.find(c => c.id === S.cid);
     const memOn = $("app").dataset.mem === "1";
-    mh.append(
+    mh.append(...[
       h("button",{class:"ib only-m",type:"button",text:"‹",onclick:() => setView("list")}),
       h("div",{class:"t"}, S.srv ? [
         h("b",{}, ch ? [h("span",{class:"chi",text:ch.icon || "#"}), ch.name, ch.readonly ? ico("lock", 14) : null] : S.srv.name),
@@ -1708,7 +1913,7 @@
         h("button",{class:"ib" + (memOn ? " on" : ""),type:"button",title:"สมาชิก",onclick:() => {
           if (innerWidth <= 900) setView("members");
           else { $("app").dataset.mem = $("app").dataset.mem === "1" ? "0" : "1"; renderHeader(); }
-        }}, ico("users", 18))) : null);
+        }}, ico("users", 18))) : null].filter(Boolean));
   }
 
   /* ================= ช่องพิมพ์ ================= */
@@ -2061,6 +2266,7 @@
     const it = [];
     it.push({ t:"เกี่ยวกับเซิร์ฟเวอร์", f:() => serverInfoDlg() });
     it.push({ t:"ค้นหาข้อความ", f:() => searchDlg() });
+    it.push({ t:"ปุ่มลัดคีย์บอร์ด", f:() => shortcutsDlg() });
     if (has(P.INVITE)) it.push({ t:"เชิญคนเข้าเซิร์ฟเวอร์", f:() => inviteDlg() });
     if (anyManage()) it.push({ t:"ตั้งค่าเซิร์ฟเวอร์", f:() => openSettings() });
     if (has(P.CHAN)) { it.push({ t:"สร้างช่อง", f:() => channelDlg(null, "text") }); it.push({ t:"สร้างหมวดหมู่", f:() => channelDlg(null, "category") }); }
@@ -2428,14 +2634,14 @@
   /* ================= ช่อง: ฟอร์มแก้ไข ================= */
   const SLOW = [[0, "ปิด"], [5, "5 วินาที"], [10, "10 วินาที"], [30, "30 วินาที"], [60, "1 นาที"], [300, "5 นาที"], [900, "15 นาที"], [3600, "1 ชั่วโมง"]];
   const CH_ICONS = ["#", "💬", "📢", "📌", "🎮", "🎵", "📷", "🎨", "📚", "💡", "🛒", "❓", "🎉", "🔒", "⭐", "🔥"];
-  function channelDlg(ch, type){
+  function channelDlg(ch, type, presetParent){
     type = ch ? ch.type : type;
     const isCat = type === "category";
     let icon = (ch && ch.icon) || "#";
     const name = h("input",{class:"inp",maxlength:"50",value:ch ? ch.name : "",placeholder:isCat ? "ชื่อหมวดหมู่" : "ชื่อช่อง"});
     const topic = h("textarea",{class:"inp",maxlength:"200",rows:2,placeholder:"หัวข้อของช่อง (ไม่บังคับ)"}); topic.value = (ch && ch.topic) || "";
     const parent = h("select",{class:"inp"}, h("option",{value:"",text:"(ไม่อยู่ในหมวดหมู่)"}),
-      S.channels.filter(c => c.type === "category").sort(byPos).map(c => h("option",{value:c.id,text:c.name,selected:ch && ch.parent_id === c.id})));
+      S.channels.filter(c => c.type === "category").sort(byPos).map(c => h("option",{value:c.id,text:c.name,selected:ch ? ch.parent_id === c.id : presetParent === c.id})));
     const slow = h("select",{class:"inp"}, SLOW.map(([v, t]) => h("option",{value:v,text:t,selected:ch && +ch.slowmode === v})));
     let ro = !!(ch && ch.readonly);
     const icons = h("div",{class:"chips",style:"gap:6px"});
@@ -2494,34 +2700,6 @@
     await refresh();
   }
 
-  /* ---------- ช่อง (หน้าตั้งค่า) ---------- */
-  function secChannels(box){
-    box.append(...head("ช่อง", "สร้าง ตั้งค่า เรียงลำดับ และลบช่อง กดไอคอนเพื่อสลับโหมดอ่านอย่างเดียว"));
-    box.append(h("div",{class:"row",style:"margin-bottom:14px;flex-wrap:wrap"},
-      h("button",{class:"btn pri",type:"button",onclick:() => channelDlg(null, "text")}, ico("plus", 16), "สร้างช่อง"),
-      h("button",{class:"btn",type:"button",text:"สร้างหมวดหมู่",onclick:() => channelDlg(null, "category")})));
-    const slowTxt = v => (SLOW.find(x => x[0] === +v) || [0, ""])[1];
-    const item = (c, sub) => {
-      const cat = c.type === "category";
-      return h("div",{class:"chrow" + (sub ? " sub" : "") + (cat ? " cat" : "")},
-        h("div",{class:"em",text:cat ? "▾" : (c.icon || "#")}),
-        h("div",{class:"t"}, h("b",{}, c.name,
-            c.readonly ? h("span",{class:"tag",text:"อ่านอย่างเดียว"}) : null,
-            +c.slowmode ? h("span",{class:"tag",text:"ช้า " + slowTxt(c.slowmode)}) : null),
-          h("small",{text:cat ? S.channels.filter(x => x.parent_id === c.id).length + " ช่องในหมวดนี้" : (c.topic || "ไม่มีหัวข้อ")})),
-        cat ? null : h("button",{class:"ib" + (c.readonly ? " on" : ""),type:"button",title:c.readonly ? "ปลดล็อกให้พิมพ์ได้" : "ตั้งเป็นอ่านอย่างเดียว",onclick:() => patchCh(c, { readonly:!c.readonly })}, ico("lock", 16)),
-        h("button",{class:"btn sm",type:"button",text:"↑",onclick:() => moveCh(c, -1)}), h("button",{class:"btn sm",type:"button",text:"↓",onclick:() => moveCh(c, 1)}),
-        cat ? null : h("button",{class:"btn sm",type:"button",text:"สำเนา",onclick:() => dupCh(c)}),
-        h("button",{class:"btn sm",type:"button",text:"แก้ไข",onclick:() => channelDlg(c)}), h("button",{class:"btn sm dn",type:"button",text:"ลบ",onclick:() => deleteCh(c)}));
-    };
-    S.channels.filter(c => c.type === "text" && !c.parent_id).sort(byPos).forEach(c => box.append(item(c, false)));
-    S.channels.filter(c => c.type === "category").sort(byPos).forEach(k => {
-      box.append(item(k, false));
-      S.channels.filter(c => c.parent_id === k.id).sort(byPos).forEach(c => box.append(item(c, true)));
-    });
-    if (!S.channels.length) box.append(h("div",{class:"empty",text:"ยังไม่มีช่อง"}));
-  }
-
   /* ================= สมาชิก: ค้นหา กรอง เรียง จัดการหลายคน ================= */
   const MIN_PRESETS = [[5, "5 นาที"], [60, "1 ชั่วโมง"], [1440, "1 วัน"], [10080, "7 วัน"], [40320, "28 วัน"]];
   const isTmo = m => !!(m && m.timeout_until && new Date(m.timeout_until) > new Date());
@@ -2543,7 +2721,7 @@
     if (!(await ask("โอนความเป็นเจ้าของ " + S.srv.name + " ให้ " + nameOf(uid) + " ?\nคุณจะเสียสิทธิ์เจ้าของ และย้อนกลับเองไม่ได้", "โอนให้เลย", true))) return;
     const r = await sb.rpc("transfer_ownership", { p_sid:S.sid, p_new:uid });
     if (r.error) return fail(r.error);
-    toast("โอนแล้ว"); if (parent) parent.close(); document.querySelectorAll(".ov").forEach(o => o.remove()); S.redraw = null; await loadServers(); await refresh();
+    toast("โอนแล้ว"); if (parent) parent.close(); document.querySelectorAll(".ov").forEach(o => o.remove()); closeSettings(); await loadServers(); await refresh();
   }
   function secMembers(box){
     box.append(...head("สมาชิก", S.members.length + " คน · กดแถวเพื่อจัดการบทบาท พัก เตะ หรือแบน"));
@@ -2613,6 +2791,333 @@
       fld("ข้อความต้อนรับ", wel), fld("กฎของเซิร์ฟเวอร์", rul)] };
   }
 
+  /* ================= v4: หน้าตั้งค่าเต็มจอ ================= */
+  const SEC_ICON = { dash:"chart", overview:"info", channels:"hash", roles:"crown", emoji:"smile", stickers:"sticker", members:"users", invites:"link", automod:"bolt", security:"shield", audit:"list", bans:"ban" };
+  function closeSettings(){
+    document.querySelectorAll(".fs").forEach(f => { f.classList.add("out"); setTimeout(() => f.remove(), 230); });
+    S.redraw = null; S.setKey = null;
+  }
+  function openSettings(start){
+    const secs = SECTIONS.filter(s => s.can());
+    if (!secs.length) return toast("คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์");
+    document.querySelectorAll(".fs").forEach(f => f.remove());
+    const nav = h("div",{class:"list"}), body = h("div",{class:"fs-body sbody"}), ttl = h("b",{class:"grow"});
+    const back = h("button",{class:"ib bkb",type:"button",title:"กลับ",onclick:() => { root.dataset.sv = "nav"; }}, "‹");
+    const root = h("div",{class:"fs","data-sv":"nav",role:"dialog","aria-label":"ตั้งค่าเซิร์ฟเวอร์"},
+      h("aside",{class:"fs-nav"},
+        h("div",{class:"top"}, iconEl(S.srv, "sb"), h("div",{class:"t"}, h("b",{text:S.srv.name}), h("small",{text:"ตั้งค่าเซิร์ฟเวอร์"}))),
+        nav,
+        h("div",{class:"foot"}, h("button",{class:"btn block",type:"button",onclick:closeSettings}, ico("x", 16), "ปิดการตั้งค่า"))),
+      h("section",{class:"fs-main"},
+        h("div",{class:"fs-bar"}, back, ttl, h("kbd",{class:"desk",text:"ESC"}),
+          h("button",{class:"ib",type:"button",title:"ปิด",onclick:closeSettings}, ico("x", 18))),
+        body));
+    document.body.append(root);
+    let cur = null;
+    function drawNav(){
+      nav.replaceChildren();
+      secs.forEach(s => {
+        if (s.g) nav.append(h("div",{class:"g",text:s.g}));
+        nav.append(h("button",{class:"it" + (cur && cur.k === s.k ? " on" : ""),type:"button",onclick:() => go(s.k, true)}, ico(SEC_ICON[s.k] || "gear", 18), s.t));
+      });
+    }
+    function go(k, show){
+      cur = secs.find(s => s.k === k) || secs[0]; S.setKey = cur.k;
+      if (show) root.dataset.sv = "content";
+      ttl.textContent = cur.t; drawNav();
+      body.replaceChildren(); body.scrollTop = 0;
+      const box = h("div",{class:"in"}); body.append(box);
+      cur.render(box);
+    }
+    S.redraw = () => {
+      if (!document.body.contains(root)) { S.redraw = null; return; }
+      const top = body.scrollTop, keep = cur && cur.k;
+      cur = secs.find(s => s.k === keep) || cur;
+      ttl.textContent = cur.t; drawNav();
+      body.replaceChildren(); const box = h("div",{class:"in",style:"animation:none"}); body.append(box);
+      cur.render(box); body.scrollTop = top;
+    };
+    go(start || secs[0].k, false);
+    if (start) root.dataset.sv = "content";
+    else if (innerWidth > 800) root.dataset.sv = "content";
+  }
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    const pop = document.querySelector(".pop");
+    if (pop) { pop.remove(); e.preventDefault(); return; }
+    if (document.querySelector(".ov")) return;
+    if (document.querySelector(".fs:not(.out)")) { e.preventDefault(); closeSettings(); }
+  }, true);
+
+  /* ================= v4: บทบาท (แก้ในหน้า) ================= */
+  const PRESET = ["#c9a66b","#d07a7c","#d0a85c","#6fb59a","#6aa7c9","#9a8fd0","#b08fc9","#d08fb0","#8fb36a","#8b919b"];
+  const PGROUPS = [
+    ["ทั่วไป", [P.SEND, P.STICKER, P.INVITE]],
+    ["ข้อความ", [P.MSG]],
+    ["เซิร์ฟเวอร์", [P.CHAN, P.ROLES, P.EXPR, P.SERVER]],
+    ["สมาชิก", [P.KICK, P.BAN, P.AUDIT]],
+    ["ขั้นสูงสุด", [P.ADMIN]]
+  ];
+  const ROLE = { sel:null, tab:"look", draft:null, view:"list" };
+  function secRoles(box){
+    box.append(...head("บทบาท", "ตั้งชื่อ สี สิทธิ์ และมอบยศให้สมาชิก ยศที่อยู่สูงกว่ามีอำนาจเหนือยศต่ำกว่า"));
+    const everyone = S.roles.find(r => r.is_everyone);
+    const list = S.roles.filter(r => !r.is_everyone).sort((a, b) => b.position - a.position);
+    if (!ROLE.sel || !S.roles.some(r => r.id === ROLE.sel)) { ROLE.sel = (list[0] || everyone || {}).id || null; ROLE.draft = null; }
+    const wrap = h("div",{class:"rsplit","data-rv":ROLE.view});
+    const rlist = h("div",{class:"rlist"}), ed = h("div",{class:"red"});
+    wrap.append(rlist, ed); box.append(wrap);
+    const canEditR = r => !!r && (isOwner() || (has(P.ROLES) && (r.is_everyone || r.position < topPos(S.me.id))));
+    const countOf = r => S.members.filter(m => (S.mroles.get(m.user_id) || new Set()).has(r.id)).length;
+
+    async function pickRole(id){
+      if (ROLE.draft && ROLE.draft.dirty && ROLE.draft.id !== id) {
+        if (!(await ask("มีการแก้ไขที่ยังไม่บันทึก ทิ้งการแก้ไขนี้ไหม?", "ทิ้ง", true))) return;
+      }
+      ROLE.sel = id; ROLE.draft = null; ROLE.view = "edit"; wrap.dataset.rv = "edit"; draw();
+    }
+    async function addRole(){
+      const max = S.roles.reduce((m, x) => Math.max(m, x.position), 0);
+      const pos = isOwner() ? max + 1 : Math.max(1, topPos(S.me.id) - 1);
+      const r = await sb.from("roles").insert({ server_id:S.sid, name:"บทบาทใหม่", color:PRESET[S.roles.length % PRESET.length], permissions:1030, hoist:false, position:pos }).select("id").single();
+      if (r.error) return fail(r.error);
+      ROLE.sel = r.data.id; ROLE.draft = null; ROLE.tab = "look"; ROLE.view = "edit";
+      await refresh(); toast("สร้างบทบาทแล้ว ตั้งชื่อและสีได้เลย");
+    }
+    async function moveRoleBy(i, dir){
+      const j = i + dir; if (j < 0 || j >= list.length) return;
+      const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];
+      const n = arr.length;
+      const res = await Promise.all(arr.map((r, k) => { const pos = n - k; return r.position !== pos ? sb.from("roles").update({ position:pos }).eq("id", r.id) : null; }));
+      const bad = res.find(r => r && r.error); if (bad) return fail(bad.error);
+      await refresh();
+    }
+    function drawList(){
+      rlist.replaceChildren(...[
+        has(P.ROLES) ? h("button",{class:"btn pri block",type:"button",style:"margin-bottom:8px",onclick:addRole}, ico("plus", 16), "สร้างบทบาท") : null,
+        ...list.map((r, i) => h("div",{class:"rli" + (r.id === ROLE.sel ? " on" : "")},
+          h("button",{class:"sel",type:"button",onclick:() => pickRole(r.id)}, h("i",{style:"background:" + r.color}), h("span",{class:"n",text:r.name}), h("small",{text:countOf(r)})),
+          isOwner() ? h("div",{class:"mv"}, h("button",{type:"button",title:"เลื่อนขึ้น",disabled:i === 0,onclick:() => moveRoleBy(i, -1)}, "▲"), h("button",{type:"button",title:"เลื่อนลง",disabled:i === list.length - 1,onclick:() => moveRoleBy(i, 1)}, "▼")) : null)),
+        everyone ? h("div",{class:"rli" + (everyone.id === ROLE.sel ? " on" : "")},
+          h("button",{class:"sel",type:"button",onclick:() => pickRole(everyone.id)}, h("i",{style:"background:#8b919b"}), h("span",{class:"n",text:"@everyone"}), h("small",{text:"ทุกคน"}))) : null,
+        !list.length ? h("div",{class:"empty",text:"ยังไม่มีบทบาทเสริม"}) : null].filter(Boolean));
+    }
+    function draw(){
+      drawList(); ed.replaceChildren();
+      const role = S.roles.find(r => r.id === ROLE.sel);
+      if (!role) { ed.append(h("div",{class:"empty",text:"เลือกบทบาททางซ้ายเพื่อแก้ไข"})); return; }
+      const ev = !!role.is_everyone, editable = canEditR(role);
+      if (!ROLE.draft || ROLE.draft.id !== role.id) ROLE.draft = { id:role.id, name:role.name, color:role.color, hoist:!!role.hoist, perm:BigInt(role.permissions), dirty:false };
+      const st = ROLE.draft;
+      const mark = () => { st.dirty = true; bar(); };
+      const mine = bit => isOwner() || (permsOf(S.me.id) & bit) !== 0n || (permsOf(S.me.id) & P.ADMIN) !== 0n;
+
+      ed.append(h("button",{class:"btn sm rbk",type:"button",onclick:() => { ROLE.view = "list"; wrap.dataset.rv = "list"; }}, "‹ รายการบทบาท"),
+        h("div",{class:"rh"}, h("div",{class:"sw0",style:"background:" + (ev ? "#8b919b" : st.color)}),
+          h("div",{class:"t"}, h("b",{text:ev ? "@everyone" : st.name}), h("small",{text:(ev ? "สิทธิ์เริ่มต้นของทุกคน" : countOf(role) + " สมาชิก") + (editable ? "" : " · ดูได้อย่างเดียว (ยศสูงกว่าคุณ)")}))));
+      const tabs = h("div",{class:"tabs2"});
+      const panel = h("div");
+      const TABS = [["look", "แสดงผล"], ["perm", "สิทธิ์"]].concat(ev ? [] : [["mem", "สมาชิก"]]);
+      if (ev && ROLE.tab !== "perm") ROLE.tab = "perm";
+      TABS.forEach(([k, t]) => tabs.append(h("button",{type:"button",class:ROLE.tab === k ? "on" : "",text:t,onclick:() => { ROLE.tab = k; draw(); }})));
+      ed.append(tabs, panel);
+
+      if (ROLE.tab === "look") {
+        const name = h("input",{class:"inp",maxlength:"40",value:st.name,disabled:!editable});
+        name.addEventListener("input", () => { st.name = name.value; mark(); });
+        const colors = h("div",{class:"colors"});
+        const cinp = h("input",{type:"color",value:st.color,disabled:!editable});
+        const drawC = () => {
+          colors.replaceChildren(...PRESET.map(c => h("button",{type:"button",class:c === st.color ? "on" : "",style:"background:" + c,disabled:!editable,onclick:() => { st.color = c; cinp.value = c; mark(); drawC(); ed.querySelector(".sw0").style.background = c; }})), cinp);
+        };
+        cinp.addEventListener("input", () => { st.color = cinp.value; mark(); drawC(); ed.querySelector(".sw0").style.background = st.color; });
+        drawC();
+        panel.append(fld("ชื่อบทบาท", name), fld("สี", colors),
+          h("div",{class:"perm"}, h("div",{class:"t"}, h("b",{text:"แสดงสมาชิกแยกกลุ่ม"}), h("small",{text:"จัดเป็นกลุ่มในรายชื่อสมาชิกด้านขวา"})), sw(st.hoist, v => { st.hoist = v; mark(); }, !editable)));
+        if (editable) panel.append(h("div",{class:"dzone"}, h("h4",{text:"ลบบทบาทนี้"}), h("p",{class:"ds",text:"สมาชิกที่มียศนี้จะเสียยศ ย้อนกลับไม่ได้"}),
+          h("button",{class:"btn dn",type:"button",text:"ลบบทบาท",onclick:async () => {
+            if (!(await ask("ลบบทบาท " + role.name + " ?", "ลบ", true))) return;
+            const r = await sb.from("roles").delete().eq("id", role.id).select("id");
+            if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
+            ROLE.sel = null; ROLE.draft = null; ROLE.view = "list"; refresh();
+          }})));
+      } else if (ROLE.tab === "perm") {
+        const q = h("input",{class:"inp",placeholder:"ค้นหาสิทธิ์",style:"margin-bottom:6px"});
+        const pbox = h("div");
+        const drawP = () => {
+          pbox.replaceChildren();
+          const k = q.value.trim().toLowerCase();
+          PGROUPS.forEach(([gt, bits]) => {
+            const rows = bits.map(b => PERMS.find(p => p[0] === b)).filter(p => p && (!k || (p[1] + p[2]).toLowerCase().includes(k)));
+            if (!rows.length) return;
+            const grant = rows.filter(([b]) => editable && mine(b));
+            pbox.append(h("div",{class:"pgh"}, h("span",{class:"grow",text:gt}),
+              grant.length ? h("button",{type:"button",class:"chipbtn",text:"เปิดทั้งหมด",onclick:() => { grant.forEach(([b]) => { st.perm |= b; }); mark(); drawP(); }}) : null,
+              grant.length ? h("button",{type:"button",class:"chipbtn",text:"ปิดทั้งหมด",onclick:() => { grant.forEach(([b]) => { st.perm &= ~b; }); mark(); drawP(); }}) : null));
+            rows.forEach(([bit, t, desc], i) => pbox.append(h("div",{class:"perm" + (bit === P.ADMIN ? " adm" : ""),style:"animation-delay:" + i * 30 + "ms"},
+              h("div",{class:"t"}, h("b",{text:t}), h("small",{text:desc + (!mine(bit) && editable ? " · คุณไม่มีสิทธิ์นี้จึงให้คนอื่นไม่ได้" : "")})),
+              sw((st.perm & bit) !== 0n, v => { st.perm = v ? (st.perm | bit) : (st.perm & ~bit); mark(); }, !editable || !mine(bit)))));
+          });
+          if (!pbox.children.length) pbox.append(h("div",{class:"empty",text:"ไม่พบสิทธิ์ที่ค้นหา"}));
+        };
+        q.addEventListener("input", drawP); drawP();
+        panel.append(q, pbox);
+      } else {
+        const assignOk = role && assignable().some(r => r.id === role.id);
+        const q = h("input",{class:"inp",placeholder:"ค้นหาสมาชิก",style:"margin-bottom:8px"});
+        const mbox = h("div");
+        if (!assignOk) panel.append(h("div",{class:"hint",text:"คุณมอบหรือถอนบทบาทนี้ไม่ได้ (ต้องมีสิทธิ์จัดการบทบาท และยศของคุณต้องสูงกว่าบทบาทนี้) ดูรายชื่อได้อย่างเดียว"}));
+        const drawM = () => {
+          mbox.replaceChildren();
+          const k = q.value.trim().toLowerCase();
+          S.members.filter(m => !k || nameOf(m.user_id).toLowerCase().includes(k) || ((m.profiles && m.profiles.username) || "").toLowerCase().includes(k))
+            .sort((a, b) => nameOf(a.user_id).localeCompare(nameOf(b.user_id), "th")).forEach(m => {
+              const uid = m.user_id, on = (S.mroles.get(uid) || new Set()).has(role.id);
+              mbox.append(h("div",{class:"mem"}, avatarEl(m.profiles, 34, S.online.has(uid)),
+                h("div",{class:"t"}, h("b",{text:nameOf(uid)}), h("small",{text:"@" + ((m.profiles && m.profiles.username) || "?")})),
+                sw(on, async v => {
+                  const r = v ? await sb.from("member_roles").insert({ server_id:S.sid, user_id:uid, role_id:role.id })
+                              : await sb.from("member_roles").delete().eq("server_id", S.sid).eq("user_id", uid).eq("role_id", role.id);
+                  if (r.error) { fail(r.error); return drawM(); }
+                  if (!S.mroles.has(uid)) S.mroles.set(uid, new Set());
+                  v ? S.mroles.get(uid).add(role.id) : S.mroles.get(uid).delete(role.id);
+                  renderMembers(); drawList();
+                }, !assignOk || !canActOn(uid))));
+            });
+          if (!mbox.children.length) mbox.append(h("div",{class:"empty",text:"ไม่พบสมาชิก"}));
+        };
+        q.addEventListener("input", drawM); drawM();
+        panel.append(q, mbox);
+      }
+
+      const savebar = h("div",{id:"rsb"}); ed.append(savebar);
+      function bar(){
+        savebar.replaceChildren();
+        if (!editable || !st.dirty) return;
+        savebar.append(h("div",{class:"savebar"}, h("span",{class:"grow",text:"มีการแก้ไขที่ยังไม่บันทึก"}),
+          h("button",{class:"btn",type:"button",text:"ยกเลิก",onclick:() => { ROLE.draft = null; draw(); }}),
+          h("button",{class:"btn pri",type:"button",text:"บันทึก",onclick:async e => {
+            const n = ev ? "@everyone" : st.name.trim(); if (!n) return toast("ใส่ชื่อบทบาท");
+            e.target.disabled = true;
+            const r = await sb.from("roles").update(ev ? { permissions:Number(st.perm) } : { name:n, color:st.color, permissions:Number(st.perm), hoist:st.hoist }).eq("id", role.id);
+            e.target.disabled = false;
+            if (r.error) return fail(r.error);
+            ROLE.draft = null; toast("บันทึกแล้ว"); await refresh();
+          }})));
+      }
+      bar();
+    }
+    draw();
+  }
+
+  /* ================= v4: ช่อง + หมวดหมู่ (แก้ในหน้า) ================= */
+  const CH_COLL = new Set();
+  function moveToCat(ch){
+    const body = h("div",{class:"db"}, h("p",{class:"ds",text:"ย้าย #" + ch.name + " ไปหมวดหมู่"}));
+    const d = dlg("ย้ายช่อง", body);
+    const go = async pid => {
+      if ((ch.parent_id || null) === pid) return d.close();
+      const pos = S.channels.filter(c => c.type === "text" && (c.parent_id || null) === pid).reduce((m, c) => Math.max(m, c.position), 0) + 1;
+      const r = await sb.from("channels").update({ parent_id:pid, position:pos }).eq("id", ch.id);
+      if (r.error) return fail(r.error);
+      d.close(); toast("ย้ายแล้ว"); refresh();
+    };
+    body.append(h("button",{class:"btn block" + (!ch.parent_id ? " pri" : ""),type:"button",style:"margin-bottom:8px",text:"(ไม่อยู่ในหมวดหมู่)",onclick:() => go(null)}),
+      ...S.channels.filter(c => c.type === "category").sort(byPos).map(k => h("button",{class:"btn block" + (ch.parent_id === k.id ? " pri" : ""),type:"button",style:"margin-bottom:8px",text:k.name,onclick:() => go(k.id)})));
+  }
+  function secChannels(box){
+    box.append(...head("ช่องและหมวดหมู่", "จัดช่องเป็นหมวดหมู่ ตั้งไอคอน โหมดช้า และอ่านอย่างเดียว กดชื่อช่องเพื่อแก้ไข"));
+    box.append(h("div",{class:"row",style:"margin-bottom:16px;flex-wrap:wrap"},
+      h("button",{class:"btn pri",type:"button",onclick:() => channelDlg(null, "text")}, ico("plus", 16), "สร้างช่อง"),
+      h("button",{class:"btn",type:"button",text:"สร้างหมวดหมู่",onclick:() => channelDlg(null, "category")})));
+    const slowTxt = v => (SLOW.find(x => x[0] === +v) || [0, ""])[1];
+    const row = c => {
+      const menu = e => popMenu(e.currentTarget, [
+        { t:"แก้ไขช่อง", f:() => channelDlg(c) },
+        { t:"ย้ายไปหมวดหมู่…", f:() => moveToCat(c) },
+        { t:c.readonly ? "ปลดล็อก (ให้พิมพ์ได้)" : "ตั้งเป็นอ่านอย่างเดียว", f:() => patchCh(c, { readonly:!c.readonly }) },
+        { t:"ทำสำเนา", f:() => dupCh(c) },
+        "-",
+        { t:"เลื่อนขึ้น", f:() => moveCh(c, -1) }, { t:"เลื่อนลง", f:() => moveCh(c, 1) },
+        "-",
+        { t:"ลบช่อง", dn:true, f:() => deleteCh(c) }]);
+      return h("div",{class:"chrow"},
+        h("div",{class:"em",text:c.icon || "#"}),
+        h("div",{class:"t",onclick:() => channelDlg(c)}, h("b",{}, c.name,
+            c.readonly ? h("span",{class:"tag",text:"อ่านอย่างเดียว"}) : null,
+            +c.slowmode ? h("span",{class:"tag",text:"ช้า " + slowTxt(c.slowmode)}) : null),
+          h("small",{text:c.topic || "ไม่มีหัวข้อ"})),
+        h("button",{class:"ib",type:"button",title:"เมนูช่อง",onclick:menu}, ico("more", 18)));
+    };
+    const block = (k, chans) => {
+      const cl = k && CH_COLL.has(k.id);
+      const el = h("div",{class:"ccat" + (cl ? " cl" : "")});
+      const hd = h("div",{class:"chd"},
+        k ? h("button",{class:"ar",type:"button",title:"พับ/ขยาย",onclick:() => { CH_COLL.has(k.id) ? CH_COLL.delete(k.id) : CH_COLL.add(k.id); el.classList.toggle("cl"); }}, "▾") : null,
+        h("div",{class:"n"}, k ? k.name : "ช่องที่ไม่อยู่ในหมวดหมู่", h("small",{text:chans.length + " ช่อง"})),
+        h("button",{class:"btn sm",type:"button",onclick:() => channelDlg(null, "text", k ? k.id : null)}, ico("plus", 14), "ช่อง"),
+        k ? h("button",{class:"ib",type:"button",title:"เมนูหมวดหมู่",onclick:e => popMenu(e.currentTarget, [
+          { t:"เปลี่ยนชื่อหมวดหมู่", f:() => channelDlg(k) }, { t:"เลื่อนขึ้น", f:() => moveCh(k, -1) }, { t:"เลื่อนลง", f:() => moveCh(k, 1) }, "-",
+          { t:"ลบหมวดหมู่", dn:true, f:() => deleteCh(k) }])}, ico("more", 18)) : null);
+      el.append(hd, h("div",{class:"cbody"}, chans.length ? chans.map(row) : h("div",{class:"none",text:"ยังไม่มีช่องในหมวดนี้"})));
+      return el;
+    };
+    const loose = S.channels.filter(c => c.type === "text" && !c.parent_id).sort(byPos);
+    if (loose.length) box.append(block(null, loose));
+    S.channels.filter(c => c.type === "category").sort(byPos).forEach(k => box.append(block(k, S.channels.filter(c => c.parent_id === k.id && c.type === "text").sort(byPos))));
+    if (!S.channels.length) box.append(h("div",{class:"empty",text:"ยังไม่มีช่อง กด \"สร้างช่อง\" เพื่อเริ่ม"}));
+  }
+
+  /* ================= v4: หน้าว่าง / โครงโหลด / ปุ่มลัด ================= */
+  function emptyMain(){
+    if (S.srv) return h("div",{class:"hero0"}, ico("hash", 44), h("h2",{text:"ยังไม่มีช่องข้อความ"}), h("p",{text:"สร้างช่องแรกเพื่อเริ่มคุยกันได้เลย"}),
+      has(P.CHAN) ? h("div",{class:"row"}, h("button",{class:"btn pri",type:"button",onclick:() => channelDlg(null, "text")}, ico("plus", 16), "สร้างช่อง")) : null);
+    return h("div",{class:"hero0"}, h("div",{class:"logo",text:"RT"}), h("h2",{text:"ยินดีต้อนรับสู่ RT Superchat"}),
+      h("p",{text:"สร้างเซิร์ฟเวอร์ของคุณเอง หรือเข้าร่วมเซิร์ฟเวอร์เพื่อนด้วยลิงก์เชิญ"}),
+      h("div",{class:"row"}, h("button",{class:"btn pri",type:"button",onclick:() => addServerDlg()}, ico("plus", 16), "สร้างหรือเข้าร่วมเซิร์ฟเวอร์")));
+  }
+  function skeletonEl(){
+    const w = [[60, 90], [40, 70], [75, 55], [50, 85]];
+    return h("div",{class:"skel"}, w.map(([a, b]) => h("div",{class:"sk"}, h("div",{class:"a"}), h("div",{class:"l"}, h("i",{style:"width:" + a + "px"}), h("i",{style:"width:" + b + "%"}), h("i",{style:"width:" + Math.round(b * .6) + "%"})))));
+  }
+  function shortcutsDlg(){
+    const K = (...k) => h("span",{class:"k"}, k.map(x => h("span",{class:"kbd",text:x})));
+    const rows = [
+      ["สลับช่อง / เซิร์ฟเวอร์อย่างเร็ว", K("Ctrl", "K")], ["ช่องก่อนหน้า / ถัดไป", K("Alt", "↑"), K("Alt", "↓")],
+      ["ส่งข้อความ", K("Enter")], ["ขึ้นบรรทัดใหม่", K("Shift", "Enter")], ["แก้ข้อความล่าสุดของฉัน", K("↑"), " (ช่องพิมพ์ว่าง)"],
+      ["ยกเลิกการตอบกลับ / ปิดหน้าต่าง", K("Esc")], ["เปิดคำสั่งบอท", K("/")], ["แท็กคน บทบาท", K("@")], ["ข้อความชั่วคราว 1 วัน", K("!"), " แล้วเว้นวรรค"],
+      ["ข้อความ: ใหญ่ / หนา / เอียง", K("#"), K("##"), K("###")], ["หน้านี้", K("?")]];
+    dlg("ปุ่มลัด", h("div",{class:"db"}, rows.map(([t, k]) => h("div",{class:"sc"}, h("div",{class:"t",text:t}), k))));
+  }
+
+  /* ================= v4: เอฟเฟกต์กดค้างเรืองแสง ================= */
+  function initFx(){
+    const SEL = ".btn,.ib,.seg button,.chipbtn";
+    let cur = null, timer = 0;
+    const end = () => { if (!cur) return; const el = cur; cur = null; clearTimeout(timer); const was = el.classList.contains("holding"); el.classList.remove("holding"); if (was) { el.classList.remove("rel"); void el.offsetWidth; el.classList.add("rel"); setTimeout(() => el.classList.remove("rel"), 700); } };
+    document.addEventListener("pointerdown", e => {
+      if (document.documentElement.dataset.motion === "off") return;
+      const el = e.target.closest && e.target.closest(SEL);
+      if (!el || el.disabled) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--gx", Math.round(e.clientX - r.left) + "px"); el.style.setProperty("--gy", Math.round(e.clientY - r.top) + "px");
+      el.classList.add("holding"); cur = el;
+      if (el.classList.contains("pri") && navigator.vibrate) { try { navigator.vibrate(6); } catch (x) {} }
+      if (el.classList.contains("btn") || el.classList.contains("ib")) {
+        const rp = h("span",{class:"rip"}); const sz = Math.max(r.width, r.height) * 2.2;
+        rp.style.cssText = "left:" + (e.clientX - r.left) + "px;top:" + (e.clientY - r.top) + "px;width:" + sz + "px;height:" + sz + "px";
+        if (getComputedStyle(el).position === "static") el.style.position = "relative";
+        el.append(rp); setTimeout(() => rp.remove(), 720);
+      }
+    }, true);
+    ["pointerup", "pointercancel", "dragstart"].forEach(t => window.addEventListener(t, end, true));
+    window.addEventListener("blur", e => { if (e.target === window) end(); });
+    document.addEventListener("pointerleave", e => { if (e.target === cur) end(); }, true);
+    document.addEventListener("keydown", e => {
+      if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") && !document.querySelector(".ov")) { e.preventDefault(); shortcutsDlg(); }
+    });
+  }
+
   const SECTIONS = [
     { g:"เซิร์ฟเวอร์", k:"dash", t:"แดชบอร์ด", can:() => has(P.SERVER | P.AUDIT | P.KICK | P.BAN | P.CHAN | P.ROLES | P.EXPR), render:secDash },
     { k:"overview", t:"ภาพรวม", can:() => has(P.SERVER), render:secOverview },
@@ -2628,33 +3133,6 @@
     { k:"bans", t:"แบน", can:() => has(P.BAN), render:secBans }
   ];
 
-  function openSettings(start){
-    const secs = SECTIONS.filter(s => s.can());
-    if (!secs.length) return toast("คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์");
-    const nav = h("div",{class:"snav"}), body = h("div",{class:"sbody"});
-    const root = h("div",{class:"sset","data-sv":"nav"}, nav, body);
-    const d = dlg("ตั้งค่า · " + S.srv.name, root, { wide:true, onclose:() => { S.redraw = null; S.setKey = null; } });
-    let cur = null;
-    function drawNav(){
-      nav.replaceChildren();
-      secs.forEach(s => {
-        if (s.g) nav.append(h("div",{class:"g",text:s.g}));
-        nav.append(h("button",{class:cur && cur.k === s.k ? "on" : "",type:"button",text:s.t,onclick:() => go(s.k, true)}));
-      });
-    }
-    function go(k, show){
-      cur = secs.find(s => s.k === k) || secs[0]; S.setKey = cur.k;
-      if (show) root.dataset.sv = "content";
-      drawNav();
-      body.replaceChildren(h("div",{class:"row",style:"margin-bottom:10px"},
-        h("button",{class:"ib bk",type:"button",text:"‹ กลับ",onclick:() => { root.dataset.sv = "nav"; }})));
-      const box = h("div"); body.append(box);
-      cur.render(box);
-    }
-    S.redraw = () => { const top = body.scrollTop; if (cur) { go(cur.k, false); body.scrollTop = top; } };
-    go(start || secs[0].k, false);
-    if (start) root.dataset.sv = "content";
-  }
   const head = (t, d) => [h("h3",{text:t}), h("p",{class:"ds",text:d || ""})];
 
   /* ---------- ภาพรวม + ปก ---------- */
@@ -2735,83 +3213,8 @@
         if (!(await ask("ลบ " + S.srv.name + " ถาวร? ข้อมูลทั้งหมดจะหายไป", "ลบถาวร", true))) return;
         const r = await sb.from("servers").delete().eq("id", S.sid).select("id");
         if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
-        document.querySelectorAll(".ov").forEach(o => o.remove()); S.redraw = null; afterRemoved();
+        document.querySelectorAll(".ov").forEach(o => o.remove()); closeSettings(); afterRemoved();
       }})));
-  }
-
-  /* ---------- บทบาท ---------- */
-  function secRoles(box){
-    box.append(...head("บทบาท", "กำหนดสีและสิทธิ์ ยศที่อยู่สูงกว่าจะมีอำนาจเหนือยศที่ต่ำกว่า"));
-    if (has(P.ROLES)) box.append(h("button",{class:"btn pri",type:"button",text:"สร้างบทบาท",style:"margin-bottom:14px",onclick:() => roleDlg(null)}));
-    const ev = S.roles.find(r => r.is_everyone);
-    const list = S.roles.filter(r => !r.is_everyone).sort((a,b) => b.position - a.position);
-    const canEdit = r => isOwner() || (has(P.ROLES) && r.position < topPos(S.me.id));
-    list.forEach((r, i) => {
-      const cnt = S.members.filter(m => (S.mroles.get(m.user_id) || new Set()).has(r.id)).length;
-      box.append(h("div",{class:"li"}, h("span",{class:"chip"}, h("i",{style:"background:" + r.color}), r.name),
-        h("div",{class:"t"}, h("small",{text:cnt + " สมาชิก" + (r.hoist ? " · แสดงแยกกลุ่ม" : "")})),
-        isOwner() ? [h("button",{class:"btn sm",type:"button",text:"↑",disabled:i === 0,onclick:() => moveRole(list, i, -1)}),
-                     h("button",{class:"btn sm",type:"button",text:"↓",disabled:i === list.length - 1,onclick:() => moveRole(list, i, 1)})] : null,
-        h("button",{class:"btn sm",type:"button",text:canEdit(r) ? "แก้ไข" : "ดู",onclick:() => roleDlg(r)})));
-    });
-    if (!list.length) box.append(h("div",{class:"empty",text:"ยังไม่มีบทบาทเสริม"}));
-    if (ev) box.append(h("div",{class:"li"}, h("span",{class:"chip"}, h("i",{style:"background:#8b919b"}), "@everyone"),
-      h("div",{class:"t"}, h("small",{text:"สิทธิ์เริ่มต้นของทุกคน"})), h("button",{class:"btn sm",type:"button",text:"แก้ไข",onclick:() => roleDlg(ev)})));
-    if (isOwner()) box.append(h("p",{class:"ds",style:"margin-top:10px",text:"การจัดลำดับบทบาท (↑↓) ทำได้เฉพาะเจ้าของเซิร์ฟเวอร์"}));
-  }
-  async function moveRole(list, i, dir){
-    const j = i + dir; if (j < 0 || j >= list.length) return;
-    const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];          // อยู่บนสุด = ตำแหน่งสูงสุด
-    const n = arr.length;
-    const res = await Promise.all(arr.map((r, k) => { const pos = n - k; return r.position !== pos ? sb.from("roles").update({ position:pos }).eq("id", r.id) : null; }));
-    const bad = res.find(r => r && r.error); if (bad) return fail(bad.error);
-    await refresh();
-  }
-  const PRESET = ["#c9a66b","#d07a7c","#d0a85c","#6fb59a","#6aa7c9","#9a8fd0","#b08fc9","#8b919b"];
-  function roleDlg(role){
-    const isNew = !role, ev = !!(role && role.is_everyone);
-    const editable = isNew || isOwner() || (has(P.ROLES) && role.position < topPos(S.me.id));
-    const st = { name:role ? role.name : "บทบาทใหม่", color:role ? role.color : "#8b919b", perm:BigInt(role ? role.permissions : 0), hoist:!!(role && role.hoist) };
-    const body = h("div",{class:"db"});
-    const d = dlg(isNew ? "สร้างบทบาท" : (ev ? "สิทธิ์ของ @everyone" : "บทบาท · " + role.name), body);
-    const name = h("input",{class:"inp",maxlength:"40",value:st.name,disabled:ev || !editable});
-    name.addEventListener("input", () => { st.name = name.value; });
-    body.append(ev ? null : fld("ชื่อบทบาท", name));
-    if (!ev) {
-      const color = h("input",{type:"color",value:st.color,disabled:!editable});
-      color.addEventListener("input", () => { st.color = color.value; });
-      body.append(fld("สี", h("div",{class:"row",style:"flex-wrap:wrap"}, color, PRESET.map(c => h("button",{type:"button",class:"btn sm",style:"background:" + c + ";width:28px;height:28px;padding:0;border-color:transparent",disabled:!editable,onclick:() => { st.color = c; color.value = c; }})))),
-        h("div",{class:"perm"}, h("div",{class:"t"}, h("b",{text:"แสดงสมาชิกแยกกลุ่ม"}), h("small",{text:"จัดกลุ่มในรายชื่อสมาชิกด้านขวา"})), sw(st.hoist, v => { st.hoist = v; }, !editable)));
-    }
-    body.append(h("div",{class:"grp",style:"padding:14px 0 0",text:"สิทธิ์"}));
-    PERMS.forEach(([bit, t, desc]) => {
-      const mine = isOwner() || (permsOf(S.me.id) & bit) !== 0n || (permsOf(S.me.id) & P.ADMIN) !== 0n;
-      body.append(h("div",{class:"perm" + (bit === P.ADMIN ? " adm" : "")}, h("div",{class:"t"}, h("b",{text:t}), h("small",{text:desc + (!mine && editable ? " · คุณไม่มีสิทธิ์นี้จึงให้คนอื่นไม่ได้" : "")})),
-        sw((st.perm & bit) !== 0n, v => { st.perm = v ? (st.perm | bit) : (st.perm & ~bit); }, !editable || !mine)));
-    });
-    const acts = h("div",{class:"row sp",style:"margin-top:16px"});
-    acts.append(!isNew && !ev && editable ? h("button",{class:"btn dn",type:"button",text:"ลบบทบาท",onclick:async () => {
-      if (!(await ask("ลบบทบาท " + role.name + " ?", "ลบ", true))) return;
-      const r = await sb.from("roles").delete().eq("id", role.id).select("id");
-      if (r.error || !r.data || !r.data.length) return toast("ลบไม่ได้");
-      d.close(); refresh();
-    }}) : h("span"));
-    acts.append(editable ? h("button",{class:"btn pri",type:"button",text:"บันทึก",onclick:async e => {
-      const n = (ev ? "@everyone" : st.name.trim()); if (!n) return toast("ใส่ชื่อบทบาท");
-      e.target.disabled = true;
-      let r;
-      if (isNew) {
-        const max = S.roles.reduce((m, x) => Math.max(m, x.position), 0);
-        const pos = isOwner() ? max + 1 : Math.max(1, topPos(S.me.id) - 1);
-        r = await sb.from("roles").insert({ server_id:S.sid, name:n, color:st.color, permissions:Number(st.perm), hoist:st.hoist, position:pos });
-      } else {
-        r = await sb.from("roles").update(ev ? { permissions:Number(st.perm) } : { name:n, color:st.color, permissions:Number(st.perm), hoist:st.hoist }).eq("id", role.id);
-      }
-      e.target.disabled = false;
-      if (r.error) return fail(r.error);
-      d.close(); refresh();
-    }}) : null);
-    body.append(acts);
   }
 
   /* ---------- อีโมจิ / สติกเกอร์ ---------- */
@@ -2946,7 +3349,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && S.sid && S.cid) { loadMessages(false, "auto"); titleBadge(); }
   });
-  initGlobal();
+  initGlobal(); initFx();
   boot().catch(e => { $("bootMsg").textContent = "เปิดแอปไม่สำเร็จ: " + (e && e.message ? e.message : e); });
 </script>
 </body>
